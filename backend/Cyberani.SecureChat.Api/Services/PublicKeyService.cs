@@ -59,6 +59,15 @@ public sealed class PublicKeyService(AppDbContext db)
         return Map(entity, username);
     }
 
+    public async Task<IReadOnlyList<PeerResponse>> ListPeersAsync(Guid currentUserId, CancellationToken cancellationToken)
+    {
+        return await db.Users.AsNoTracking()
+            .Where(user => user.Id != currentUserId)
+            .OrderBy(user => user.Username)
+            .Select(user => new PeerResponse(user.Id, user.Username, user.DisplayName))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<PublicKeyResponse> GetAsync(Guid userId, CancellationToken cancellationToken)
     {
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(candidate => candidate.Id == userId, cancellationToken);

@@ -99,6 +99,22 @@ Requires a bearer token that is still valid. `204` with no body.
 
 The server stores that token's id until one minute after its expiry, which covers the clock-skew window, and then rejects the token. Another token for the same user stays valid until it expires or is logged out. Logout with an already revoked or expired token returns `401`. There is no refresh token. The app must delete its copy from secure storage. The server cannot erase that copy.
 
+## GET /users/peers
+
+Requires a bearer token. Returns the other accounts the caller can message. The response has no passwords, password hashes, tokens, or keys.
+
+```json
+[
+  {
+    "userId": "019a5c3e-7b10-7c2a-8d11-0a1b2c3d4e60",
+    "username": "bob",
+    "displayName": "Bob"
+  }
+]
+```
+
+Anonymous requests receive `401`. The caller is omitted. This is how the mobile app discovers the other demo participant without a hardcoded user id.
+
 ## POST /users/public-key
 
 Requires a bearer token. The key is stored for `sub`. There is no user id in the request.
@@ -154,7 +170,7 @@ Requires a bearer token. `senderId` is not a request field.
 }
 ```
 
-`ciphertext` in the example is the base64 encoding of the ASCII text `fictional-ciphertext-not-a-message`. A real client sends ciphertext, not encoded plaintext.
+`ciphertext` in the example is the base64 encoding of the ASCII text `fictional-ciphertext-not-a-message`. A real client sends ciphertext, not encoded plaintext. The Flutter client uses `algorithm` `X25519-HKDF-SHA256-AES-256-GCM` and the envelope in [encryption.md](encryption.md). The server still treats those fields as opaque.
 
 | Field | Required | Rules |
 | --- | --- | --- |

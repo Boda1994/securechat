@@ -98,4 +98,24 @@ public sealed class PublicKeyTests
         Assert.Equal(0, count);
         Assert.DoesNotContain(app.LogMessages, message => message.Contains(marker, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task Authenticated_user_can_list_other_participants_without_secrets()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var anonymous = await app.CreateClient().GetAsync("/users/peers");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        var alice = await app.CreateAuthenticatedClientAsync("alice");
+        var response = await alice.GetAsync("/users/peers");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        var peers = System.Text.Json.JsonSerializer.Deserialize<List<PeerResponse>>(body, ApiJson.Options);
+        Assert.NotNull(peers);
+        Assert.Equal(["bob", "charlie"], peers.Select(peer => peer.Username));
+        Assert.Equal(["Bob", "Charlie"], peers.Select(peer => peer.DisplayName));
+        Assert.DoesNotContain(peers, peer => peer.Username == "alice");
+        Assert.DoesNotContain("password", body, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("token", body, StringComparison.OrdinalIgnoreCase);
+    }
 }

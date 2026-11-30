@@ -16,6 +16,8 @@ public sealed class RegisterPublicKeyRequest
     public string PublicKey { get; set; } = string.Empty;
 }
 
+public sealed record PeerResponse(Guid UserId, string Username, string DisplayName);
+
 public sealed record PublicKeyResponse(
     Guid UserId,
     string Username,

@@ -22,6 +22,15 @@ public sealed class UsersController(PublicKeyService publicKeyService) : Control
         return StatusCode(StatusCodes.Status201Created, created);
     }
 
+    [HttpGet("peers")]
+    [ProducesResponseType<IReadOnlyList<PeerResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<IReadOnlyList<PeerResponse>>> ListPeers(CancellationToken cancellationToken)
+    {
+        var peers = await publicKeyService.ListPeersAsync(User.GetUserId(), cancellationToken);
+        return Ok(peers);
+    }
+
     [HttpGet("{id:guid}/public-key")]
     [ProducesResponseType<PublicKeyResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
