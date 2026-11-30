@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/backend/">
+    <Project Path="backend/Cyberani.SecureChat.Api/Cyberani.SecureChat.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cyberani.SecureChat.Api.Tests/Cyberani.SecureChat.Api.Tests.csproj" />
+  </Folder>
+</Solution>
