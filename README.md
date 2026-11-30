@@ -1,8 +1,16 @@
-# Cyberani SecureChat
+# SecureChat
 
-SecureChat is a two-person messaging system for a Cyberani technical assessment. Phase 1 is the ASP.NET Core backend. The Flutter client is a later phase and is not in this repository yet.
+SecureChat is a two-person messenger built for a technical assessment and kept as a portfolio project. Alice and Bob sign in to an ASP.NET Core API. The Flutter app encrypts every message on the device before the server stores it.
 
-The backend authenticates Alice and Bob, stores only password hashes and public keys, and stores message bodies as opaque ciphertext. It does not encrypt or decrypt messages, and it never accepts private keys or shared secrets.
+The server stores password hashes, public keys, and opaque ciphertext. It does not encrypt or decrypt messages, and it does not accept private keys or shared secrets. The on-device protocol is static X25519 with HKDF-SHA256 and AES-256-GCM. It is not the Signal protocol and it does not provide forward secrecy. Details are in [docs/encryption.md](docs/encryption.md).
+
+This is an independent assessment project. It is not an official Cyberani or Aramco product, and it does not use those logos.
+
+## Screenshots
+
+The login screen below is the iOS Simulator with an empty form. It contains no password, token, or key. Chat, fingerprint, and settings screens are not included here because they depend on a signed-in demo and must not be faked.
+
+![SecureChat login on the iOS Simulator](docs/screenshots/ios-login.png)
 
 ## Backend architecture
 
@@ -20,7 +28,7 @@ The API is one project, `backend/Cyberani.SecureChat.Api`, with a small set of f
 | `Configuration` | Options and startup checks |
 | `Infrastructure` | SQLite paths, seeding, errors, and security headers |
 
-`tests/Cyberani.SecureChat.Api.Tests` exercises the HTTP pipeline against a separate SQLite file per test. `mobile/` is reserved for the later Flutter app. `docs/` holds the API and security notes.
+`tests/Cyberani.SecureChat.Api.Tests` exercises the HTTP pipeline against a separate SQLite file per test. `mobile/` is the Flutter client. `docs/` holds the API, security, encryption, and mobile notes.
 
 Authenticated requests take the user id from the JWT `sub` claim. Message and public-key operations do not trust a sender id supplied in the body or in a header.
 
@@ -39,7 +47,7 @@ Authenticated requests take the user id from the JWT `sub` claim. Message and pu
 - Git
 - OpenSSL or another generator for the JWT signing key (`openssl rand -base64 48`)
 
-Flutter, Xcode, and the Android SDK are not required for Phase 1.
+The API itself needs the .NET SDK. Running the mobile app also needs Flutter 3.47.7 or another 3.47-compatible SDK, Dart 3.13.5, and Xcode or the Android SDK for the platform you launch.
 
 Local HTTPS uses the ASP.NET Core development certificate for `localhost`. The iOS Simulator and the Android Emulator need different hostnames and trust steps. Those steps are manual and are documented in [docs/local-https.md](docs/local-https.md). This project does not disable TLS certificate validation, and setup does not change the Mac or emulator trust stores.
 
@@ -144,12 +152,27 @@ A request without a bearer token receives `401`. Login responses and message res
 | `POST` | `/auth/logout` | Yes | `204`; revokes the presented token |
 | `POST` | `/users/public-key` | Yes | Registers the caller's public key |
 | `GET` | `/users/{id}/public-key` | Yes | Current public key for that user |
+| `GET` | `/users/peers` | Yes | Other accounts, without keys or secrets |
 | `POST` | `/messages` | Yes | Stores ciphertext |
 | `GET` | `/messages` | Yes | Messages involving the caller |
 
 `GET /messages` accepts `with={userId}` and `limit` (default 50, maximum 100). The sender is the authenticated user. A `senderId` field or `X-Sender-Id` header in the request is ignored.
 
-The mobile request and response contract is in [docs/api.md](docs/api.md). Logout limits and the public-key change policy are in [docs/security.md](docs/security.md).
+The request and response contract is in [docs/api.md](docs/api.md). Logout limits and the public-key change policy are in [docs/security.md](docs/security.md). The client envelope is in [docs/encryption.md](docs/encryption.md).
+
+## Mobile app
+
+The Flutter client is `mobile/`. Its layout is `ui/` for screens, `features/` for session and chat state, and `core/` for the protocol, Dio client, and secure storage. Resolved libraries are Riverpod 3.5.0, Dio 5.11.1, flutter_secure_storage 11.2.0, cryptography 2.9.0, and uuid 4.6.0.
+
+```bash
+cd mobile
+flutter pub get
+flutter run
+```
+
+The default base URL is `https://localhost:7077`. Android needs `adb reverse tcp:7077 tcp:7077` because the development certificate is for `localhost`. Dart's HTTP client does not use Android Network Security Config, so a debug build can be given one public certificate with `--dart-define=SECURECHAT_DEV_CERT=...`. Release builds ignore that path. The steps are in [docs/local-https.md](docs/local-https.md) and [docs/mobile.md](docs/mobile.md).
+
+Run a second `flutter run -d <other-device>` and sign in as the other demo user. Confirm the security fingerprint on both phones before sending. To show that the database holds ciphertext, query `EncryptedMessages.ciphertext` after a send. Decoding that base64 value does not produce the typed message.
 
 ## Automated tests
 
@@ -159,21 +182,22 @@ dotnet test Cyberani.SecureChat.slnx
 
 Each test host gets its own SQLite file under the test output directory. Tests create Alice, Bob, and a third user directly in that database so they can prove that a non-participant cannot read a conversation. They do not use developer user secrets or the demo passwords.
 
-The suite covers successful login, invalid credentials, missing and rejected tokens, logout of one token, revocation during the JWT clock-skew window, rejection of the `none` and HS384 algorithms, wrong issuer and audience, public-key registration and retrieval, rejection of a second key and of private-key material, ciphertext storage, conversation isolation, sender spoofing, invalid bodies, and login rate limiting.
+The suite covers successful login, invalid credentials, missing and rejected tokens, logout of one token, revocation during the JWT clock-skew window, rejection of the `none` and HS384 algorithms, wrong issuer and audience, public-key registration and retrieval, the peer directory, rejection of a second key and of private-key material, ciphertext storage, conversation isolation, sender spoofing, invalid bodies, and login rate limiting.
+
+From `mobile/`, `dart format`, `flutter analyze`, and `flutter test` cover the envelope protocol, peer trust, session restoration, retries, and the login layout.
 
 ## Current limitations
 
-- The mobile client and the message encryption protocol are not implemented. The server stores the envelope and does not decrypt it.
+- Message keys are static identity keys. There is no ratchet and no forward secrecy. One device owns an account, and a lost private key cannot be recovered from the server. The app will not replace a public key that is already registered.
 - Logout revokes only the token that was presented. Another login for the same user remains valid until it expires or is logged out. Revocation rows live in this SQLite database until one minute after the token expiry. Restoring an older database can make a revoked token work again until it expires.
-- `GET /messages` returns at most the newest 100 messages. Older history has no cursor yet.
-- The message `algorithm`, nonce, associated data, key versions, and public-key encoding are stored for the mobile client. The cryptographic meaning of those fields is not decided until the Flutter protocol is designed. See [docs/api.md](docs/api.md).
+- `GET /messages` returns at most the newest 100 messages. Older history has no cursor yet. The app polls every four seconds while it is in the foreground.
 - Login limiting is in memory, per process, and keyed by the immediate connection address. A reverse proxy would need its own forwarding configuration before that limit means one client.
 - Re-registering a public key returns `409 Conflict` and does not change the stored key. A future explicit rotation flow should append a new version and keep the old public key. That flow is not implemented.
-- There is no self-registration, password reset, message delete, attachment, or delivery receipt.
+- There is no self-registration, password reset, message delete, attachment, or delivery receipt. The app does not show delivery or read receipts.
 - SQLite and the in-memory revocation list are for this single-node demo. Multiple API instances need a shared database.
-- Clients can put data in ciphertext or metadata fields. The server checks encoding, size, and private-key markers. It cannot prove that a field is free of plaintext. Compliant clients must encrypt before they call `POST /messages` and must not place message plaintext, private keys, or shared secrets in any field.
-- Access tokens should be kept in platform secure storage by the future mobile app. The backend cannot erase a copy that the client keeps, but it rejects a token after logout or expiry.
+- Clients can put data in ciphertext or metadata fields. The server checks encoding, size, and private-key markers. It cannot prove that a field is free of plaintext. The Flutter client encrypts before it calls `POST /messages`.
+- The server's `createdAt` is not inside the authenticated ciphertext. The visible message time comes from the encrypted payload when decryption succeeds.
 
-## Next phase
+## Disclosure
 
-Build the Flutter client under `mobile/`. It should generate key pairs on the device, register only the public key, encrypt before sending, decrypt after receiving, store the access token in secure storage, and discard that token on logout.
+AI-assisted development tools were used for implementation, testing, and documentation.

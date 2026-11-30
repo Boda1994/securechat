@@ -59,7 +59,18 @@ rm -f dev-certs/aspnet-localhost.pfx
 
 `dev-certs/aspnet-localhost.pfx` contains the private key. Delete it after producing the `.crt`, and do not commit either file. `dev-certs/`, `*.pfx`, `*.pem`, and `*.key` are gitignored.
 
-Install `dev-certs/aspnet-localhost.crt` from the emulator's Settings, under Security, as a CA certificate. That changes the emulator's user credential store. Android 7 and later do not use user CAs for an app unless that app's debug network security config says so. The Flutter project is not in this phase. When it is added, the debug configuration may trust user-installed CAs. Release builds must not include that debug configuration, and they must not enable cleartext traffic.
+Dart's `HttpClient`, which Dio uses, does not read an Android Network Security Config. Installing the certificate as a user CA, or adding a debug network security config, does not make this app trust it. Do not turn on cleartext traffic, and do not accept every certificate in a callback.
+
+Export the public certificate as above, then pass that file only to a debug run:
+
+```bash
+cd mobile
+flutter run --dart-define=SECURECHAT_DEV_CERT="$PWD/../dev-certs/aspnet-localhost.crt"
+```
+
+The debug client builds a `SecurityContext` with the normal system roots and adds this one PEM file. If the path is set and the file is missing, startup fails instead of connecting anyway. Release and profile builds ignore `SECURECHAT_DEV_CERT`. The iOS Simulator does not need this flag when the Mac already trusts the development certificate.
+
+`adb reverse` must be run again after the emulator restarts. It does not change trust stores. Do not point the app at `https://10.0.2.2:7077`.
 
 ## What this project will not do
 

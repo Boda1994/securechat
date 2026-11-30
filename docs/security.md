@@ -16,7 +16,7 @@
 
 The API does not implement encryption or decryption. A request that looks like a PEM private key is rejected at the public-key endpoint, and private-key markers are rejected in associated data and extensions. That check is a safeguard against an accidental upload. It is not a cryptographic proof.
 
-Compliant mobile clients encrypt on the device and send ciphertext only. The server cannot stop a non-compliant client from uploading arbitrary bytes inside the ciphertext field.
+The Flutter client encrypts on the device and sends ciphertext only. The protocol is static X25519, HKDF-SHA256, and AES-256-GCM, documented in [encryption.md](encryption.md). It has no forward secrecy and no key recovery. The server cannot stop a non-compliant client from uploading arbitrary bytes inside the ciphertext field.
 
 ## Authentication
 
