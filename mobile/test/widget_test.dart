@@ -32,7 +32,66 @@ void main() {
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Private by design.'), findsOneWidget);
     expect(find.text('SecureChat'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Secure authentication'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('login remains visible when the keyboard consumes the screen', (
+    tester,
+  ) async {
+    final container = ProviderContainer(
+      overrides: [
+        keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
+        secureChatApiProvider.overrideWithValue(_IdleApi()),
+      ],
+    );
+    addTearDown(container.dispose);
+    tester.view.physicalSize = const Size(320, 220);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding.zero;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 190);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SecureChatApp(),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the app switcher covers conversation content', (tester) async {
+    final container = ProviderContainer(
+      overrides: [
+        keyValueStoreProvider.overrideWithValue(MemoryKeyValueStore()),
+        secureChatApiProvider.overrideWithValue(_IdleApi()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const SecureChatApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Contents hidden'), findsNothing);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+
+    expect(find.text('Contents hidden'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('Contents hidden'), findsNothing);
+    expect(find.text('Sign in'), findsOneWidget);
   });
 }
 

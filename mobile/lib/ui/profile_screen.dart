@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/config/app_config.dart';
 import '../features/session/session_controller.dart';
 import 'app_theme.dart';
 
@@ -11,34 +12,30 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider).value;
     if (session is! SessionReady) {
-      return const SizedBox.shrink();
+      return const Scaffold(body: Center(child: Text('Checking your session')));
     }
     final account = session.account;
+    final initial = account.displayName.isEmpty
+        ? '?'
+        : account.displayName[0].toUpperCase();
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
           children: [
             const Text(
               'Profile',
               style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
             ),
-            const SizedBox(height: 20),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(18),
-              ),
+            const SizedBox(height: 18),
+            _Card(
               child: Row(
                 children: [
                   CircleAvatar(
                     radius: 28,
                     backgroundColor: AppColors.primary,
                     child: Text(
-                      account.displayName.isEmpty
-                          ? '?'
-                          : account.displayName[0].toUpperCase(),
+                      initial,
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
@@ -68,12 +65,35 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
-            const Text(
-              'Signing out removes this session from the device and asks the server to revoke the access token. The identity key stays in secure storage so later sign-in can still read existing messages.',
-              style: TextStyle(color: AppColors.muted, height: 1.4),
+            const SizedBox(height: 12),
+            const _Card(
+              child: _StatusRow(
+                icon: Icons.verified_user_outlined,
+                color: AppColors.secure,
+                title: 'Identity key on this device',
+                message: 'The private key stays in secure storage when you sign out. A later sign-in can still read existing messages.',
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            _Card(
+              child: _StatusRow(
+                icon: Icons.schedule_outlined,
+                color: AppColors.primary,
+                title: 'Session',
+                message:
+                    'Access is valid until ${formatDayLabel(account.expiresAt)} at ${formatClock(account.expiresAt)}. An expired session removes the access token and leaves the identity key in place.',
+              ),
+            ),
+            const SizedBox(height: 12),
+            const _Card(
+              child: _StatusRow(
+                icon: Icons.info_outline,
+                color: AppColors.primary,
+                title: 'SecureChat ${AppInfo.version}',
+                message: 'Assessment client. Static identity keys, no forward secrecy, and no server-side key recovery.',
+              ),
+            ),
+            const SizedBox(height: 24),
             OutlinedButton(
               style: OutlinedButton.styleFrom(
                 foregroundColor: AppColors.error,
@@ -112,89 +132,65 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
-class SecurityInfoScreen extends StatelessWidget {
-  const SecurityInfoScreen({super.key});
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(20, 24, 20, 24),
-          children: [
-            Text(
-              'Security',
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'How SecureChat protects a message',
-              style: TextStyle(color: AppColors.muted, fontSize: 16),
-            ),
-            SizedBox(height: 18),
-            _InfoCard(
-              title: 'On this device',
-              body: 'Each account has an X25519 identity key. The private key stays in platform secure storage. Only the public key is registered with the server.',
-            ),
-            _InfoCard(
-              title: 'Between two people',
-              body: 'The app derives a shared secret with X25519, then a directional AES-256-GCM key with HKDF-SHA256. A new random nonce is used for every message.',
-            ),
-            _InfoCard(
-              title: 'What the server stores',
-              body: 'The server stores ciphertext, the nonce, and public metadata. It does not receive plaintext, private keys, or the derived encryption key.',
-            ),
-            _InfoCard(
-              title: 'Verification',
-              body: 'A fingerprint is a SHA-256 value over both participants and their public keys. Compare it on a channel you already trust before sending.',
-            ),
-            _InfoCard(
-              title: 'What this is not',
-              body: 'These are static identity keys. There is no forward secrecy and this is not the Signal protocol. One device holds the identity key. A lost device cannot be recovered from the server.',
-            ),
-            _InfoCard(
-              title: 'Passwords',
-              body: 'The server stores a password hash and checks it at sign-in. The password is not an encryption key and is not written to the message store.',
-            ),
-          ],
-        ),
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
       ),
+      child: child,
     );
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.title, required this.body});
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.message,
+  });
 
+  final IconData icon;
+  final Color color;
   final String title;
-  final String body;
+  final String message;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: color),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                message,
+                style: const TextStyle(color: AppColors.muted, height: 1.4),
+              ),
+            ],
+          ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              body,
-              style: const TextStyle(color: AppColors.primary, height: 1.4),
-            ),
-          ],
-        ),
-      ),
+      ],
     );
   }
 }

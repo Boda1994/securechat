@@ -82,19 +82,29 @@ class SessionReady extends SessionView {
     required this.identity,
     required this.peers,
     required this.security,
+    this.connectionNotice,
   });
 
   final Account account;
   final LocalIdentity identity;
   final List<Peer> peers;
   final Map<String, PeerSecurity> security;
+  final String? connectionNotice;
 
-  SessionReady copyWith({Map<String, PeerSecurity>? security}) {
+  SessionReady copyWith({
+    Map<String, PeerSecurity>? security,
+    List<Peer>? peers,
+    String? connectionNotice,
+    bool clearNotice = false,
+  }) {
     return SessionReady(
       account: account,
       identity: identity,
-      peers: peers,
+      peers: peers ?? this.peers,
       security: security ?? this.security,
+      connectionNotice: clearNotice
+          ? null
+          : connectionNotice ?? this.connectionNotice,
     );
   }
 }
@@ -109,14 +119,21 @@ class SessionController extends AsyncNotifier<SessionView> {
     if (saved == null) {
       return const SessionSignedOut();
     }
+    if (!saved.expiresAt.toUtc().isAfter(DateTime.now().toUtc())) {
+      await _forgetSession();
+      return const SessionSignedOut(
+        error: 'Your session has ended. Sign in again.',
+      );
+    }
     ref.read(secureChatApiProvider).token = saved.accessToken;
     try {
       return await _establish(saved);
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
-        await store.clearSession();
-        ref.read(secureChatApiProvider).token = null;
-        return const SessionSignedOut();
+        await _forgetSession();
+        return const SessionSignedOut(
+          error: 'Your session has ended. Sign in again.',
+        );
       }
       rethrow;
     }
@@ -147,18 +164,29 @@ class SessionController extends AsyncNotifier<SessionView> {
     if (current is! SessionReady) {
       return;
     }
+    if (!current.account.expiresAt.toUtc().isAfter(DateTime.now().toUtc())) {
+      await _forgetSession();
+      state = const AsyncData(
+        SessionSignedOut(error: 'Your session has ended. Sign in again.'),
+      );
+      return;
+    }
     try {
       state = AsyncData(await _establish(current.account));
     } on ApiException catch (error) {
       if (error.isUnauthorized) {
-        await logout();
+        await _forgetSession();
+        state = const AsyncData(
+          SessionSignedOut(error: 'Your session has ended. Sign in again.'),
+        );
+        return;
       }
+      state = AsyncData(current.copyWith(connectionNotice: error.message));
     }
   }
 
   Future<void> logout() async {
     final api = ref.read(secureChatApiProvider);
-    final store = ref.read(accountStoreProvider);
     try {
       if (api.token != null) {
         await api.logout();
@@ -166,9 +194,14 @@ class SessionController extends AsyncNotifier<SessionView> {
     } on ApiException {
       // The local session is cleared even when the server cannot be reached.
     }
-    api.token = null;
-    await store.clearSession();
+    await _forgetSession();
     state = const AsyncData(SessionSignedOut());
+  }
+
+  Future<void> _forgetSession() async {
+    final api = ref.read(secureChatApiProvider);
+    api.token = null;
+    await ref.read(accountStoreProvider).clearSession();
   }
 
   Future<void> confirmPeer(String peerId) async {

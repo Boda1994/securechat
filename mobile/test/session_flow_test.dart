@@ -27,7 +27,7 @@ void main() {
     await store.write('session.displayName', 'Alice');
     await store.write(
       'session.expiresAt',
-      DateTime.utc(2026).toIso8601String(),
+      DateTime.utc(2027).toIso8601String(),
     );
     final api = _FakeApi(unauthorized: true);
     final container = _container(store, api);
@@ -188,7 +188,7 @@ class _ReadyHarness {
         username: 'alice',
         displayName: 'Alice',
         accessToken: 'token-value',
-        expiresAt: DateTime.utc(2026, 12, 1),
+        expiresAt: DateTime.utc(2027, 6, 1),
       ),
       bob: Peer(userId: bobId, username: 'bob', displayName: 'Bob'),
     );

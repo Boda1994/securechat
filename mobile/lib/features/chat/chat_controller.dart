@@ -244,62 +244,12 @@ class ChatController extends AsyncNotifier<ChatState> {
     SessionReady session,
     PeerSecurity security,
     RemoteMessage message,
-  ) async {
-    final outgoing =
-        message.senderId.toLowerCase() == session.account.userId.toLowerCase();
-    if (security.status != PeerTrustStatus.verified &&
-        security.status != PeerTrustStatus.keyChanged) {
-      return ChatEntry(
-        clientMessageId: message.clientMessageId,
-        outgoing: outgoing,
-        delivery: Delivery.locked,
-        serverTime: message.createdAt,
-      );
-    }
-    final keys = <String>[
-      if (security.trustedPublicKey != null) security.trustedPublicKey!,
-      if (security.previousPublicKey != null) security.previousPublicKey!,
-    ];
-    for (final key in keys) {
-      try {
-        final opened = await ref
-            .read(protocolProvider)
-            .open(
-              envelope: SealedEnvelope(
-                ciphertext: message.ciphertext,
-                nonce: message.nonce,
-                associatedData: message.associatedData ?? '',
-                clientMessageId: message.clientMessageId,
-                envelopeVersion: message.envelopeVersion,
-                algorithm: message.algorithm,
-                senderKeyVersion: message.senderKeyVersion ?? 0,
-                recipientKeyVersion: message.recipientKeyVersion ?? 0,
-              ),
-              senderId: message.senderId,
-              recipientId: message.recipientId,
-              identity: session.identity,
-              localUserId: session.account.userId,
-              peerUserId: security.peer.userId,
-              peerPublicKey: base64Decode(key),
-            );
-        return ChatEntry(
-          clientMessageId: message.clientMessageId,
-          outgoing: outgoing,
-          delivery: Delivery.sent,
-          text: opened.text,
-          sentAt: opened.sentAt,
-        );
-      } on ProtocolException {
-        continue;
-      } on FormatException {
-        continue;
-      }
-    }
-    return ChatEntry(
-      clientMessageId: message.clientMessageId,
-      outgoing: outgoing,
-      delivery: Delivery.undecryptable,
-      serverTime: message.createdAt,
+  ) {
+    return decodeRemoteMessage(
+      ref.read(protocolProvider),
+      session,
+      security,
+      message,
     );
   }
 
@@ -322,4 +272,66 @@ class ChatController extends AsyncNotifier<ChatState> {
     final view = ref.read(sessionControllerProvider).value;
     return view is SessionReady ? view : null;
   }
+}
+
+Future<ChatEntry> decodeRemoteMessage(
+  SecureChatProtocol protocol,
+  SessionReady session,
+  PeerSecurity security,
+  RemoteMessage message,
+) async {
+  final outgoing =
+      message.senderId.toLowerCase() == session.account.userId.toLowerCase();
+  if (security.status != PeerTrustStatus.verified &&
+      security.status != PeerTrustStatus.keyChanged) {
+    return ChatEntry(
+      clientMessageId: message.clientMessageId,
+      outgoing: outgoing,
+      delivery: Delivery.locked,
+      serverTime: message.createdAt,
+    );
+  }
+  final keys = <String>[
+    if (security.trustedPublicKey != null) security.trustedPublicKey!,
+    if (security.previousPublicKey != null) security.previousPublicKey!,
+  ];
+  for (final key in keys) {
+    try {
+      final opened = await protocol.open(
+        envelope: SealedEnvelope(
+          ciphertext: message.ciphertext,
+          nonce: message.nonce,
+          associatedData: message.associatedData ?? '',
+          clientMessageId: message.clientMessageId,
+          envelopeVersion: message.envelopeVersion,
+          algorithm: message.algorithm,
+          senderKeyVersion: message.senderKeyVersion ?? 0,
+          recipientKeyVersion: message.recipientKeyVersion ?? 0,
+        ),
+        senderId: message.senderId,
+        recipientId: message.recipientId,
+        identity: session.identity,
+        localUserId: session.account.userId,
+        peerUserId: security.peer.userId,
+        peerPublicKey: base64Decode(key),
+      );
+      return ChatEntry(
+        clientMessageId: message.clientMessageId,
+        outgoing: outgoing,
+        delivery: Delivery.sent,
+        text: opened.text,
+        sentAt: opened.sentAt,
+      );
+    } on ProtocolException {
+      continue;
+    } on FormatException {
+      continue;
+    }
+  }
+  return ChatEntry(
+    clientMessageId: message.clientMessageId,
+    outgoing: outgoing,
+    delivery: Delivery.undecryptable,
+    serverTime: message.createdAt,
+  );
 }

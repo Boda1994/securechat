@@ -15,24 +15,64 @@ class ChatScreen extends ConsumerStatefulWidget {
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends ConsumerState<ChatScreen> {
+class _ChatScreenState extends ConsumerState<ChatScreen>
+    with WidgetsBindingObserver {
   final _composer = TextEditingController();
   final _scroll = ScrollController();
+  var _canSend = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _composer.addListener(() {
+      final next = _composer.text.trim().isNotEmpty;
+      if (next != _canSend && mounted) {
+        setState(() => _canSend = next);
+      }
+    });
+  }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _composer.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   @override
+  void didChangeMetrics() {
+    _scrollToEnd();
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) {
+        return;
+      }
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    ref.listen(chatControllerProvider, (previous, next) {
+      final before = previous?.value?.entries.length ?? 0;
+      final after = next.value?.entries.length ?? 0;
+      if (after != before) {
+        _scrollToEnd();
+      }
+    });
     final session = ref.watch(sessionControllerProvider).value;
     final chat =
         ref.watch(chatControllerProvider).value ?? const ChatState(entries: []);
     if (session is! SessionReady) {
-      return const Scaffold(body: SizedBox.shrink());
+      return const Scaffold(body: Center(child: Text('Checking your session')));
     }
     final security = session.security[widget.peerId];
     final peer = security?.peer;
@@ -51,7 +91,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 16, 8),
+              padding: const EdgeInsets.fromLTRB(4, 4, 12, 8),
               child: Row(
                 children: [
                   IconButton(
@@ -108,8 +148,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primary,
-                onRefresh: () =>
-                    ref.read(chatControllerProvider.notifier).refresh(),
+                onRefresh: () async {
+                  await ref
+                      .read(sessionControllerProvider.notifier)
+                      .refreshDirectory();
+                  await ref.read(chatControllerProvider.notifier).refresh();
+                },
                 child: ListView(
                   controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -122,7 +166,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ? 'Sending is blocked'
                           : 'Verification required',
                       message: verified
-                          ? 'Only this device can read these messages'
+                          ? 'Messages are decrypted on the devices of the people in this conversation.'
                           : security.status == PeerTrustStatus.keyChanged
                           ? 'The contact key changed. Review the fingerprint before sending.'
                           : 'Compare fingerprints before sending a message.',
@@ -131,15 +175,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           : Icons.warning_amber_outlined,
                       color: verified ? AppColors.secure : AppColors.error,
                     ),
-                    if (chat.error != null) ...[
+                    if (session.connectionNotice != null) ...[
                       const SizedBox(height: 10),
-                      Text(
-                        chat.error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.error),
+                      StatusBanner(
+                        message: session.connectionNotice!,
+                        actionLabel: 'Retry',
+                        onAction: () => ref
+                            .read(sessionControllerProvider.notifier)
+                            .refreshDirectory(),
                       ),
                     ],
-                    const SizedBox(height: 16),
+                    if (chat.error != null) ...[
+                      const SizedBox(height: 10),
+                      StatusBanner(message: chat.error!),
+                    ],
+                    const SizedBox(height: 8),
                     if (entries.isEmpty)
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 48),
@@ -150,14 +200,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                       )
                     else
-                      ...entries.map(
-                        (entry) => _Bubble(
-                          entry: entry,
-                          onRetry: () => ref
-                              .read(chatControllerProvider.notifier)
-                              .retry(entry.clientMessageId),
-                        ),
-                      ),
+                      ..._withDates(entries),
                   ],
                 ),
               ),
@@ -166,6 +209,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
               child: security.canSend
                   ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Expanded(
                           child: TextField(
@@ -181,37 +225,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         ),
                         const SizedBox(width: 8),
                         Material(
-                          color: AppColors.primary,
+                          color: _canSend
+                              ? AppColors.primary
+                              : AppColors.primary.withValues(alpha: 0.35),
                           shape: const CircleBorder(),
                           child: IconButton(
                             tooltip: 'Send',
                             color: Colors.white,
-                            onPressed: _send,
+                            onPressed: _canSend ? _send : null,
                             icon: const Icon(Icons.send),
                           ),
                         ),
                       ],
                     )
-                  : FilledButton(
-                      onPressed: security.serverPublicKey == null
-                          ? null
-                          : () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    VerifyScreen(peerId: widget.peerId),
-                              ),
-                            ),
-                      child: Text(
-                        security.status == PeerTrustStatus.keyChanged
-                            ? 'Review security warning'
-                            : 'Verify contact',
-                      ),
-                    ),
+                  : _BlockedComposer(security: security, peerId: widget.peerId),
             ),
           ],
         ),
       ),
     );
+  }
+
+  List<Widget> _withDates(List<ChatEntry> entries) {
+    final widgets = <Widget>[];
+    String? previous;
+    for (final entry in entries) {
+      final time = entry.sentAt ?? entry.serverTime;
+      if (time != null) {
+        final label = formatDayLabel(time);
+        if (label != previous) {
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Center(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          );
+          previous = label;
+        }
+      }
+      widgets.add(
+        _Bubble(
+          entry: entry,
+          onRetry: () => ref
+              .read(chatControllerProvider.notifier)
+              .retry(entry.clientMessageId),
+        ),
+      );
+    }
+    return widgets;
   }
 
   Future<void> _send() async {
@@ -221,13 +290,51 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     _composer.clear();
     await ref.read(chatControllerProvider.notifier).send(text);
-    if (_scroll.hasClients) {
-      await _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-      );
-    }
+    _scrollToEnd();
+  }
+}
+
+class _BlockedComposer extends ConsumerWidget {
+  const _BlockedComposer({required this.security, required this.peerId});
+
+  final PeerSecurity security;
+  final String peerId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final missing = security.serverPublicKey == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (missing)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(
+              'This contact has not registered an encryption key yet.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
+          ),
+        FilledButton(
+          onPressed: missing
+              ? () => ref
+                    .read(sessionControllerProvider.notifier)
+                    .refreshDirectory()
+              : () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => VerifyScreen(peerId: peerId),
+                  ),
+                ),
+          child: Text(
+            missing
+                ? 'Check again'
+                : security.status == PeerTrustStatus.keyChanged
+                ? 'Review security warning'
+                : 'Verify contact',
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -251,6 +358,11 @@ class _Bubble extends StatelessWidget {
       Delivery.sent => entry.text ?? '',
     };
     final time = entry.sentAt ?? entry.serverTime;
+    final status = switch (entry.delivery) {
+      Delivery.sending => 'Sending',
+      Delivery.failed => 'Not sent',
+      _ => null,
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Align(
@@ -262,7 +374,12 @@ class _Bubble extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: Radius.circular(outgoing ? 18 : 6),
+                bottomRight: Radius.circular(outgoing ? 6 : 18),
+              ),
               border: failed
                   ? Border.all(color: AppColors.error, width: 1.4)
                   : null,
@@ -295,7 +412,19 @@ class _Bubble extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                       ],
-                      if (time != null)
+                      if (status != null)
+                        Text(
+                          status,
+                          style: TextStyle(
+                            color: failed
+                                ? AppColors.error
+                                : textColor.withValues(alpha: 0.75),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      if (time != null) ...[
+                        if (status != null) const SizedBox(width: 6),
                         Text(
                           formatClock(time),
                           style: TextStyle(
@@ -303,6 +432,7 @@ class _Bubble extends StatelessWidget {
                             fontSize: 12,
                           ),
                         ),
+                      ],
                       if (failed) ...[
                         const SizedBox(width: 8),
                         GestureDetector(

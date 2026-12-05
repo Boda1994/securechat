@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/chat/chat_controller.dart';
+import '../features/chat/preview_controller.dart';
 import '../features/session/session_controller.dart';
 import 'app_theme.dart';
 import 'chat_screen.dart';
@@ -15,20 +16,36 @@ class ConversationScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider).value;
     if (session is! SessionReady) {
-      return const SizedBox.shrink();
+      return const Scaffold(body: Center(child: Text('Checking your session')));
     }
+    final previews =
+        ref.watch(previewControllerProvider).value ??
+        const <String, MessagePreview>{};
     return Scaffold(
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.primary,
-          onRefresh: () =>
-              ref.read(sessionControllerProvider.notifier).refreshDirectory(),
+          onRefresh: () async {
+            await ref
+                .read(sessionControllerProvider.notifier)
+                .refreshDirectory();
+            await ref.read(previewControllerProvider.notifier).refresh();
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               Row(
                 children: [
+                  const Expanded(
+                    child: Text(
+                      'Messages',
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
                   IconButton(
                     tooltip: 'Profile',
                     onPressed: onOpenProfile,
@@ -46,22 +63,42 @@ class ConversationScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  const Expanded(
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Signed in as ${session.account.displayName}',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                session.account.username,
+                style: const TextStyle(color: AppColors.muted),
+              ),
+              if (session.connectionNotice != null) ...[
+                const SizedBox(height: 16),
+                StatusBanner(
+                  message: session.connectionNotice!,
+                  actionLabel: 'Retry',
+                  onAction: () => ref
+                      .read(sessionControllerProvider.notifier)
+                      .refreshDirectory(),
+                ),
+              ],
+              const SizedBox(height: 18),
+              const Row(
+                children: [
+                  Icon(Icons.lock_outline, color: AppColors.secure, size: 18),
+                  SizedBox(width: 8),
+                  Expanded(
                     child: Text(
-                      'Messages',
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      'Messages are decrypted on the devices of the people in each conversation.',
+                      style: TextStyle(color: AppColors.muted, height: 1.35),
                     ),
                   ),
                 ],
-              ),
-              const SizedBox(height: 16),
-              const SurfaceNote(
-                title: 'Private conversations',
-                message: 'Messages are encrypted on your device',
               ),
               const SizedBox(height: 22),
               const Text(
@@ -73,24 +110,14 @@ class ConversationScreen extends ConsumerWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               if (session.peers.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Column(
-                    children: [
-                      Icon(
-                        Icons.lock_outline,
-                        color: AppColors.secure,
-                        size: 28,
-                      ),
-                      SizedBox(height: 12),
-                      Text(
-                        'No contacts are available yet.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: AppColors.muted),
-                      ),
-                    ],
+                  child: Text(
+                    'No contacts are available yet.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.muted),
                   ),
                 )
               else
@@ -102,6 +129,7 @@ class ConversationScreen extends ConsumerWidget {
                         ? '?'
                         : peer.displayName[0].toUpperCase(),
                     security: security,
+                    preview: previews[peer.userId],
                     onTap: () {
                       ref
                           .read(chatControllerProvider.notifier)
@@ -114,14 +142,6 @@ class ConversationScreen extends ConsumerWidget {
                     },
                   );
                 }),
-              const SizedBox(height: 36),
-              const Icon(Icons.lock_outline, color: AppColors.secure),
-              const SizedBox(height: 10),
-              const Text(
-                'Your messages stay between you and your contact',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, height: 1.35),
-              ),
             ],
           ),
         ),
@@ -135,12 +155,14 @@ class _PeerTile extends StatelessWidget {
     required this.peerName,
     required this.initial,
     required this.security,
+    required this.preview,
     required this.onTap,
   });
 
   final String peerName;
   final String initial;
   final PeerSecurity? security;
+  final MessagePreview? preview;
   final VoidCallback onTap;
 
   @override
@@ -168,12 +190,21 @@ class _PeerTile extends StatelessWidget {
         Icons.shield_outlined,
       ),
     };
+    final previewText = switch (preview) {
+      null => 'Secure conversation',
+      MessagePreview(locked: true) => 'Encrypted message',
+      MessagePreview(text: final text) when text != null && text.isNotEmpty =>
+        text,
+      _ => 'No messages yet',
+    };
+    final when = preview?.at;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             CircleAvatar(
               radius: 24,
@@ -189,20 +220,39 @@ class _PeerTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    peerName,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Text(
-                    'Secure conversation',
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 2),
                   Row(
                     children: [
+                      Expanded(
+                        child: Text(
+                          peerName,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (when != null)
+                        Text(
+                          formatMessageTime(when),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    previewText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Icon(icon, size: 16, color: color),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           label,
@@ -212,14 +262,15 @@ class _PeerTile extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      Icon(icon, size: 16, color: color),
                     ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.muted),
+            const Padding(
+              padding: EdgeInsets.only(top: 10),
+              child: Icon(Icons.chevron_right, color: AppColors.muted),
+            ),
           ],
         ),
       ),

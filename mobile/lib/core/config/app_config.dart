@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+class AppInfo {
+  static const version = '1.0.0';
+}
+
 class AppConfig {
   static const baseUrl = String.fromEnvironment(
     'SECURECHAT_BASE_URL',

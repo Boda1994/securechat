@@ -116,6 +116,43 @@ String formatClock(DateTime value) {
   return '$hour:$minute $suffix';
 }
 
+String formatDayLabel(DateTime value, [DateTime? now]) {
+  final local = value.toLocal();
+  final clock = now?.toLocal() ?? DateTime.now();
+  final day = DateTime(local.year, local.month, local.day);
+  final today = DateTime(clock.year, clock.month, clock.day);
+  final difference = today.difference(day).inDays;
+  if (difference == 0) {
+    return 'Today';
+  }
+  if (difference == 1) {
+    return 'Yesterday';
+  }
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${months[local.month - 1]} ${local.day}, ${local.year}';
+}
+
+String formatMessageTime(DateTime value, [DateTime? now]) {
+  final label = formatDayLabel(value, now);
+  if (label == 'Today') {
+    return formatClock(value);
+  }
+  return label;
+}
+
 class ShieldMark extends StatelessWidget {
   const ShieldMark({super.key, this.size = 84});
 
@@ -167,6 +204,47 @@ class BrandLockup extends StatelessWidget {
           style: TextStyle(fontSize: 16, color: AppColors.muted),
         ),
       ],
+    );
+  }
+}
+
+class StatusBanner extends StatelessWidget {
+  const StatusBanner({
+    super.key,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.color = AppColors.error,
+  });
+
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.error_outline, color: color, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(message, style: TextStyle(color: color, height: 1.35)),
+          ),
+          if (actionLabel != null && onAction != null) ...[
+            const SizedBox(width: 8),
+            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+          ],
+        ],
+      ),
     );
   }
 }
