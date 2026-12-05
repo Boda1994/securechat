@@ -68,7 +68,28 @@ cd mobile
 flutter run --dart-define=SECURECHAT_DEV_CERT="$PWD/../dev-certs/aspnet-localhost.crt"
 ```
 
-The debug client builds a `SecurityContext` with the normal system roots and adds this one PEM file. If the path is set and the file is missing, startup fails instead of connecting anyway. Release and profile builds ignore `SECURECHAT_DEV_CERT`. The iOS Simulator does not need this flag when the Mac already trusts the development certificate.
+The debug client builds a `SecurityContext` with the normal system roots and adds this one PEM file. If the path is set and the file is missing, startup fails instead of connecting anyway. Release and profile builds ignore `SECURECHAT_DEV_CERT`.
+
+The iOS Simulator can read a path on the Mac, so the same flag works there:
+
+```bash
+flutter run -d <ios-simulator-id> \
+  --dart-define=SECURECHAT_DEV_CERT="$PWD/../dev-certs/aspnet-localhost.crt"
+```
+
+Trusting the development certificate in the Mac login keychain is enough for Safari and `curl`. A Flutter debug build on the iOS Simulator still rejected that certificate with `CERTIFICATE_VERIFY_FAILED` until this public PEM was supplied. The flag does not change the Mac trust store.
+
+On Android, the path has to exist inside the emulator, because the app process cannot read a Mac path. `adb push` the public certificate to `/data/local/tmp/aspnet-localhost.crt`, make that file readable, and pass that device path:
+
+```bash
+adb push dev-certs/aspnet-localhost.crt /data/local/tmp/aspnet-localhost.crt
+adb shell chmod 644 /data/local/tmp/aspnet-localhost.crt
+cd mobile
+flutter run -d emulator-5554 \
+  --dart-define=SECURECHAT_DEV_CERT=/data/local/tmp/aspnet-localhost.crt
+```
+
+`/data/local/tmp` is cleared on some emulator restarts. Push the certificate again after a reboot. This does not install the certificate into the emulator trust store.
 
 `adb reverse` must be run again after the emulator restarts. It does not change trust stores. Do not point the app at `https://10.0.2.2:7077`.
 

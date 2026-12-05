@@ -72,8 +72,15 @@ class AccountStore {
 
   Future<void> saveIdentity(String userId, LocalIdentity identity) async {
     final prefix = _identity(userId);
-    await _keys.write('$prefix.private', base64Encode(identity.privateKey));
+    final privateKey = base64Encode(identity.privateKey);
+    await _keys.write('$prefix.private', privateKey);
     await _keys.write('$prefix.public', identity.publicKeyBase64);
+    final storedPrivate = await _keys.read('$prefix.private');
+    final storedPublic = await _keys.read('$prefix.public');
+    if (storedPrivate != privateKey ||
+        storedPublic != identity.publicKeyBase64) {
+      throw StateError('The identity key could not be stored on this device.');
+    }
   }
 
   Future<LocalIdentity?> readIdentity(
