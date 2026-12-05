@@ -87,6 +87,23 @@ void main() {
     await tester.pump();
 
     expect(find.text('Contents hidden'), findsOneWidget);
+    final cover = find.byKey(const Key('privacy-cover'));
+    expect(cover, findsOneWidget);
+    final label = tester.widget<Text>(
+      find.descendant(of: cover, matching: find.text('Contents hidden')),
+    );
+    expect(label.style?.fontSize, 14);
+    expect(label.style?.decoration, TextDecoration.none);
+    final tagline = tester.widget<Text>(
+      find.descendant(of: cover, matching: find.text('Private by design.')),
+    );
+    final taglineStyle = DefaultTextStyle.of(
+      tester.element(
+        find.descendant(of: cover, matching: find.text('Private by design.')),
+      ),
+    ).style.merge(tagline.style);
+    expect(taglineStyle.decoration, TextDecoration.none);
+    expect(taglineStyle.fontSize, isNot(48));
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();

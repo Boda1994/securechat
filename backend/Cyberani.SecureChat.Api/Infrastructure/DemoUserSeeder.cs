@@ -21,6 +21,20 @@ public sealed class DemoUserSeeder(
             return;
         }
 
+        if (options.Value.Users.Count > 0)
+        {
+            foreach (var user in options.Value.Users)
+            {
+                await CreateIfMissingAsync(
+                    user.Username,
+                    user.DisplayName,
+                    user.Password,
+                    cancellationToken);
+            }
+
+            return;
+        }
+
         await CreateIfMissingAsync("alice", "Alice", options.Value.AlicePassword, cancellationToken);
         await CreateIfMissingAsync("bob", "Bob", options.Value.BobPassword, cancellationToken);
     }

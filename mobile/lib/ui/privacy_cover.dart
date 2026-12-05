@@ -47,19 +47,33 @@ class _PrivacyCoverState extends State<PrivacyCover>
         widget.child,
         if (_covered)
           const Positioned.fill(
-            child: ColoredBox(
+            key: Key('privacy-cover'),
+            child: Material(
               color: AppColors.background,
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    BrandLockup(markSize: 72),
-                    SizedBox(height: 16),
-                    Text(
-                      'Contents hidden',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                  ],
+              child: DefaultTextStyle(
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w400,
+                  decoration: TextDecoration.none,
+                ),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      BrandLockup(markSize: 72),
+                      SizedBox(height: 16),
+                      Text(
+                        'Contents hidden',
+                        style: TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          decoration: TextDecoration.none,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
