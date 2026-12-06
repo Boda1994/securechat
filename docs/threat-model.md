@@ -69,7 +69,9 @@ sequenceDiagram
   Bob->>Bob: Store the confirmed public key
 ```
 
-Sending stays disabled until that confirmation. If the server later returns a different public key, sending stops. History still decrypts with the key that was confirmed.
+Sending stays disabled until that confirmation. Afterward, either person can open the chat header and read the same fingerprint. That view does not store a new trust record. If the server later returns a different public key, sending stops and the new key is not labeled verified. History still decrypts with the key that was confirmed.
+
+The structural diagrams, including retry and the database relationships, are in [architecture.md](architecture.md).
 
 ## Message delivery
 

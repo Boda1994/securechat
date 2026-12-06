@@ -92,6 +92,8 @@ The two identity lines are sorted before hashing, so Alice and Bob compute the s
 
 The app will not encrypt a new message until the user confirms that fingerprint. Confirmation stores the peer public key under `trust.{localUserId}.{peerId}`. Keys for one account are not reused for another.
 
+After that confirmation, the chat header stays tappable. The name, the verified status, and a chevron open the same fingerprint screen. When the server key still matches the trusted key, the screen shows the verified status and **Done**. Done only closes the screen. It does not write a new trust record and it does not change `verifiedAt`. An unverified contact still uses **Confirm fingerprint matches**. A server key that differs from the trusted key is shown as a key change, with **Confirm the new fingerprint**, and is never labeled verified.
+
 If the server later returns a different public key for that peer, sending is blocked and the screen says the key changed. History can still be opened with the previously trusted key, and with one earlier key kept after an explicit confirmation. The new key is not used until the user confirms its fingerprint. There is no silent replacement.
 
 If this device has no private key, or its public key does not match the key already registered for the account, the app stops and asks the user to sign out. It does not generate a replacement identity or call `POST /users/public-key` again. The server also returns `409` if a second registration is attempted.

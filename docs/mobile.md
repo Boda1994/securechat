@@ -1,6 +1,6 @@
 # SecureChat mobile app
 
-The Flutter app lives in `mobile/`. The package name is `securechat`. The application id is `com.securechat.assessment`. The display name is SecureChat. Supported platforms are iOS and Android.
+The Flutter app lives in `mobile/`. The package name is `securechat`. The application id on iOS and Android is `com.securechat.assessment.securechat`. The display name is SecureChat. Supported platforms are iOS and Android.
 
 The installed SDK used for this implementation is Flutter 3.47.7 and Dart 3.13.5. Direct dependencies, as resolved in `mobile/pubspec.lock`:
 
@@ -115,7 +115,7 @@ The tests cover key agreement, encryption in both directions, Unicode text, uniq
 
 These steps are preparation only. This repository has not been submitted to either store.
 
-- Keep the display name SecureChat and the id `com.securechat.assessment`, or change both together before creating the store records.
+- Keep the display name SecureChat and the id `com.securechat.assessment.securechat`, or change both together before creating the store records.
 - Use your own signing key and an Apple distribution certificate. Do not ship the ASP.NET development certificate or `SECURECHAT_DEV_CERT`.
 - Replace the debug API URL with the production HTTPS origin through `--dart-define=SECURECHAT_BASE_URL=...` for the release build. The release client trusts the platform roots only.
 - Declare the encryption in the store questionnaires. The app uses HTTPS plus X25519, HKDF-SHA256, and AES-256-GCM. Do not describe it as Signal or as having forward secrecy.
