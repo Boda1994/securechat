@@ -8,7 +8,7 @@ A production-ready messenger is explicitly not required. Incomplete items below 
 
 | Requirement | Where it is implemented | Evidence | Status |
 | --- | --- | --- | --- |
-| Flutter app for iOS and Android | `mobile/` | iOS Simulator debug builds succeeded, including a clean checkout on 6 December 2026. An Android debug APK is produced from the same source. Android runtime testing is incomplete. No emulator was started in the final pass. | Implemented. Android runtime remains manual. |
+| Flutter app for iOS and Android | `mobile/` | iOS Simulator debug builds succeeded, including a clean checkout on 6 December 2026. An Android debug APK is produced from the same source. Android runtime testing is incomplete. On 6 December 2026 a small API 35 emulator booted far enough to show the splash screen, then its UI services stopped responding. Login was not completed. | Implemented. Android runtime remains manual. |
 | Two users exchange text messages | Chat screen, `POST /messages`, `GET /messages` | iOS manual test: eight encrypted messages between Alice and Bob, both directions. Backend test `Encrypted_message_is_stored_and_returned_only_to_participants`. | Verified on iOS. Not re-run on Android in this phase. |
 | End-to-end encryption | `mobile/lib/core/crypto/secure_chat_protocol.dart` | Protocol tests encrypt, decrypt, and reject tampered ciphertext and metadata. The API stores ciphertext and has no decrypt operation. | Implemented and covered by tests. |
 | Login and logout | `AuthController`, login and profile screens | Backend authentication tests, including logout revocation. iOS manual login and logout were confirmed before this phase. | Implemented. |

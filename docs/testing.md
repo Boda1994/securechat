@@ -69,7 +69,7 @@ Flutter tests, in `mobile/test`:
 | Privacy overlay | Verified on Android in Phase 4 for the cover behavior, and by a widget test for the 14px label | No new overlay screenshot was taken in this phase |
 | Profile and logout | Implemented and used in earlier iOS sessions | No profile screenshot is in the current gallery |
 | Android install, HTTPS, and privacy cover on an emulator | Partially verified in Phase 4 | Login and messaging on Android were not executed |
-| Android runtime in this phase | Not executed | No emulator was started |
+| Android runtime on 6 December 2026 | Blocked | A new small API 35 emulator booted and the lab app reached its splash screen. The UI services then stopped responding. Login and the later checks were not run |
 
 ## Builds
 
@@ -83,6 +83,27 @@ Flutter tests, in `mobile/test`:
 The same afternoon, the main workspace also ran `dart format` (26 files, no changes), `flutter analyze` (no issues), `flutter test` (27 passed), and `dotnet test` (24 passed).
 
 The iOS app id is `com.securechat.assessment.securechat`. Simulator installs of the fingerprint update were made earlier without uninstalling the existing apps. This documentation pass did not uninstall them and did not erase simulator data.
+
+## Android runtime attempt, 6 December 2026
+
+The host is an Intel x86_64 Mac with 16 GB of memory. The earlier Pixel 7 Pro emulators used a 1440×3120 display. The API 37 image uses a 16 KB page size, and a windowed emulator process had previously crashed with `SIGILL` while painting its Qt window. Those AVDs were not wiped or deleted. The iOS simulators were already shut down. The iOS database still has 2 users and 8 encrypted messages, and its size and modification time did not change.
+
+A new AVD, `SecureChat_Lab_API35`, was created from `system-images;android-35;google_apis;x86_64`. It uses a 480×800 display, 2 CPU cores, SwiftShader, and a headless window so the emulator does not paint a Qt skin. The isolated lab API listened on `https://localhost:7088`. It reported that `lab-a` and `lab-b` already existed and that their password hashes were not changed. The lab database had 2 users and 0 messages. The debug APK was rebuilt with `SECURECHAT_BASE_URL=https://localhost:7088` and `SECURECHAT_DEV_CERT=/data/local/tmp/aspnet-localhost.crt`, installed with `adb install -r`, and launched. `adb reverse tcp:7088 tcp:7088` was set, and the public localhost certificate was pushed to `/data/local/tmp`. Certificate validation was not disabled.
+
+`sys.boot_completed` became `1`, and `pm path android` returned the framework package. One screenshot showed the SecureChat shield on a white splash screen. After that, `screencap`, `uiautomator`, and `logcat` stopped returning, while the emulator process used roughly three CPU cores. The guest did not stay usable long enough to sign in.
+
+Not executed on Android in this attempt: login, logout, a completed HTTPS API call from the app, public-key registration, private-key persistence, session restoration, fingerprint verification, message delivery, history, retry, and the recent-apps cover. No second client was started. The app was not pointed at Alice or Bob.
+
+The emulator was stopped. The new AVD was left in place. The lab database was left in place.
+
+A physical phone can finish the same checks without the emulator:
+
+1. Start the lab with `bash scripts/start-android-lab.sh`. Read `android-lab/lab.env` locally for `lab-a` and `lab-b`. Do not commit that file or point the phone at port 7077.
+2. Enable USB debugging and accept the computer's debugging prompt.
+3. Run `adb reverse tcp:7088 tcp:7088`.
+4. `adb push dev-certs/aspnet-localhost.crt /data/local/tmp/aspnet-localhost.crt` and `adb shell chmod 644 /data/local/tmp/aspnet-localhost.crt`.
+5. Build and install the debug APK with `--dart-define=SECURECHAT_BASE_URL=https://localhost:7088` and `--dart-define=SECURECHAT_DEV_CERT=/data/local/tmp/aspnet-localhost.crt`.
+6. Sign in as `lab-a`, then `lab-b`, on that phone or on a second device that also uses the reverse tunnel. Compare the fingerprints before sending.
 
 ## What was not claimed
 
