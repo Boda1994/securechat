@@ -54,7 +54,11 @@ Key rotation is not implemented. A later explicit operation should:
 
 `GET /users/{id}/public-key` returns the highest version. Any authenticated user can read it, because the other participant needs the public key before sending. Anonymous callers cannot.
 
+An `X25519` registration must decode to exactly 32 bytes and must not be all zeroes. Other algorithm labels still follow the general size and private-key-marker checks. The Flutter client only registers `X25519` and refuses to encrypt to a public key of the wrong length or to an all-zero shared secret.
+
 ## Transport and responses
+
+The Android manifest sets `android:allowBackup="false"` and `android:usesCleartextTraffic="false"`. The only declared permission is `INTERNET`. iOS has no App Transport Security exception. Debug builds can add the public development certificate through `SECURECHAT_DEV_CERT`. Release and profile builds ignore that value because `debugSecurityContext()` returns null unless `kDebugMode` is true.
 
 HTTPS redirection is enabled outside the automated test host. HSTS is enabled outside Development and Testing. The Kestrel server header is removed. Responses include `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `X-Frame-Options: DENY`. Request bodies are limited to 256 KB.
 

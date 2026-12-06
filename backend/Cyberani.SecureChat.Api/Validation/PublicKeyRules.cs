@@ -35,6 +35,19 @@ public static class PublicKeyRules
         return IsRawBase64(trimmed);
     }
 
+    public static bool IsX25519PublicKey(string material)
+    {
+        try
+        {
+            var decoded = Convert.FromBase64String(material);
+            return decoded.Length == 32 && decoded.Any(value => value != 0);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
     public static bool ContainsPrivateMarker(string value)
     {
         foreach (var marker in PrivateMarkers)

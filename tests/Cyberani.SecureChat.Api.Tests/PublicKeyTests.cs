@@ -100,6 +100,27 @@ public sealed class PublicKeyTests
     }
 
     [Fact]
+    public async Task X25519_registration_rejects_the_wrong_length_and_all_zeroes()
+    {
+        await using var app = await TestApp.CreateAsync();
+        var alice = await app.CreateAuthenticatedClientAsync("alice");
+        var allZero = Convert.ToBase64String(new byte[32]);
+        var shortKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(16));
+
+        foreach (var material in new[] { allZero, shortKey })
+        {
+            var response = await alice.PostAsJsonAsync(
+                "/users/public-key",
+                new RegisterPublicKeyRequest { Algorithm = "X25519", PublicKey = material },
+                ApiJson.Options);
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        var count = await app.QueryAsync(db => db.UserPublicKeys.CountAsync());
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
     public async Task Authenticated_user_can_list_other_participants_without_secrets()
     {
         await using var app = await TestApp.CreateAsync();

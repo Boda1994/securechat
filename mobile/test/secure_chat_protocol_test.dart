@@ -171,6 +171,23 @@ void main() {
     },
   );
 
+  test('unusable X25519 public keys are rejected before encryption', () async {
+    final alice = await protocol.generateIdentity();
+    Future<void> sealTo(List<int> publicKey) {
+      return protocol.seal(
+        text: 'should not seal',
+        senderId: aliceId,
+        recipientId: bobId,
+        sender: alice,
+        recipientPublicKey: publicKey,
+        clientMessageId: 'rejected-key',
+      );
+    }
+
+    expect(sealTo(List<int>.filled(32, 0)), throwsA(isA<ProtocolException>()));
+    expect(sealTo(const [1, 2, 3]), throwsA(isA<ProtocolException>()));
+  });
+
   test(
     'fingerprints are stable for both participants and change with a key',
     () async {

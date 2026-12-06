@@ -21,6 +21,13 @@ public sealed class PublicKeyService(AppDbContext db)
             throw new InvalidRequestException("Public key material must be a base64-encoded public key or a PEM public key, and must not be a private key.");
         }
 
+        if (string.Equals(request.Algorithm.Trim(), "X25519", StringComparison.Ordinal)
+            && !PublicKeyRules.IsX25519PublicKey(material))
+        {
+            throw new InvalidRequestException(
+                "An X25519 public key must be 32 bytes and must not be all zeroes.");
+        }
+
         if (!await db.Users.AnyAsync(user => user.Id == userId, cancellationToken))
         {
             throw new UnauthorizedAppException("unauthorized", "The authenticated user no longer exists.");

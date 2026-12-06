@@ -28,7 +28,7 @@ The API is one project, `backend/Cyberani.SecureChat.Api`, with a small set of f
 | `Configuration` | Options and startup checks |
 | `Infrastructure` | SQLite paths, seeding, errors, and security headers |
 
-`tests/Cyberani.SecureChat.Api.Tests` exercises the HTTP pipeline against a separate SQLite file per test. `mobile/` is the Flutter client. `docs/` holds the API, security, encryption, and mobile notes.
+`tests/Cyberani.SecureChat.Api.Tests` exercises the HTTP pipeline against a separate SQLite file per test. `mobile/` is the Flutter client. `docs/` holds the API, security, encryption, threat model, assessment compliance, and mobile notes.
 
 Authenticated requests take the user id from the JWT `sub` claim. Message and public-key operations do not trust a sender id supplied in the body or in a header.
 

@@ -252,11 +252,18 @@ class SecureChatProtocol {
     required List<int> senderPublicKey,
     required List<int> recipientPublicKey,
   }) async {
+    _requireX25519PublicKey(peerPublicKey);
     final pair = await _exchange.newKeyPairFromSeed(identity.privateKey);
     final shared = await _exchange.sharedSecretKey(
       keyPair: pair,
       remotePublicKey: SimplePublicKey(peerPublicKey, type: KeyPairType.x25519),
     );
+    final sharedBytes = await shared.extractBytes();
+    if (_isAllZero(sharedBytes)) {
+      throw ProtocolException(
+        'The key agreement produced an unusable shared secret.',
+      );
+    }
     final info = BytesBuilder(copy: false)
       ..add(utf8.encode(hkdfInfoLabel))
       ..addByte(0)
@@ -287,6 +294,23 @@ class SecureChatProtocol {
   }
 
   static String _id(String value) => value.trim().toLowerCase();
+
+  static void _requireX25519PublicKey(List<int> publicKey) {
+    if (publicKey.length != 32 || _isAllZero(publicKey)) {
+      throw ProtocolException(
+        'The contact public key is not a usable X25519 key.',
+      );
+    }
+  }
+
+  static bool _isAllZero(List<int> bytes) {
+    for (final byte in bytes) {
+      if (byte != 0) {
+        return false;
+      }
+    }
+    return bytes.isNotEmpty;
+  }
 }
 
 class LocalIdentity {
