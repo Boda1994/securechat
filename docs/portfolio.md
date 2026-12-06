@@ -50,4 +50,4 @@ AI tools were used for implementation, review, testing, and documentation. The p
 
 ## Technical overview
 
-Alice and Bob sign in to a local HTTPS API. Each device generates one X25519 identity, registers the public key once, and refuses to replace it. The chat stays blocked until both people confirm the same fingerprint. Messages are JSON sealed with AES-256-GCM. The API returns those envelopes to the two participants. Logout revokes one token and leaves the identity key on the device.
+Alice and Bob sign in to a local HTTPS API. Each device generates one X25519 identity, registers the public key once, and refuses to replace it. Each device blocks sending until the person using it confirms the fingerprint locally. The server does not enforce that confirmation. Messages are JSON sealed with AES-256-GCM. The API returns those envelopes to the two participants. Logout revokes one token and leaves the identity key on the device.

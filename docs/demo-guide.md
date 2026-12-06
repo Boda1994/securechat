@@ -26,7 +26,7 @@ On first sign-in, the device generates an X25519 key pair, stores the private sc
 
 ## 5. Compare fingerprints
 
-Open the conversation. Before verification, sending is blocked and the screen offers **Confirm fingerprint matches**. After verification, tap the contact name, **Verified contact**, or the chevron. Both phones show the same grouped SHA-256 fingerprint, a verified status, and **Done**.
+Open the conversation. Before that device has confirmed the contact, sending is blocked and the screen offers **Confirm fingerprint matches**. Confirmation is stored only on that device. The server does not record it, and it does not unlock the other phone. After verification, tap the contact name, **Verified contact**, or the chevron. Both phones compute the same grouped SHA-256 fingerprint. A confirmed device shows the verified status and **Done**.
 
 Done only closes the screen. A key that no longer matches the stored public key is shown as **Key change blocked**, never as verified.
 

@@ -20,7 +20,7 @@ X25519 is the asymmetric step. Each device generates an identity key pair. The p
 
 X25519(local private key, peer public key) produces a shared secret. The operation is commutative, so Alice's private key with Bob's public key and Bob's private key with Alice's public key produce the same secret. The shared secret is not sent anywhere.
 
-The client rejects a peer public key that is not 32 bytes or is all zeroes. After X25519 it also rejects an all-zero shared secret, which is the check required by RFC 7748 for a small-order result. The `cryptography` 2.9.0 package performs the scalar multiplication and does not do that check itself. A rejected key never becomes an AES key, and this check does not change the envelope of a message that was sealed to a normal public key.
+The client rejects a peer public key that is not 32 bytes or is all zeroes. After X25519 it also rejects an all-zero shared secret. RFC 7748 permits that defensive check when a small-order input collapses the shared secret. It does not require the check. The `cryptography` 2.9.0 package performs the scalar multiplication and does not do that check itself. A rejected key never becomes an AES key, and this check does not change the envelope of a message that was sealed to a normal public key.
 
 HKDF-SHA256 turns that secret into a 32-byte AES key. The salt is the UTF-8 bytes of the fixed label `securechat-hkdf-salt-v1`. It is a domain separator, not a random salt. The info string binds the direction and both identities:
 
@@ -100,7 +100,7 @@ If this device has no private key, or its public key does not match the key alre
 
 ## What this design does not do
 
-- It rejects an all-zero X25519 shared secret. It does not implement a full blacklist of every small-order point beyond that RFC 7748 check.
+- It rejects an all-zero X25519 shared secret. RFC 7748 permits that check. The check is not a full blacklist of every small-order point.
 - It does not ratchet keys, delete old keys, or give forward secrecy.
 - It does not support more than one device for an account. A new phone cannot recover the private key from the server.
 - It does not authenticate the server's `createdAt`, delivery, or read state. The app does not show delivery or read receipts.

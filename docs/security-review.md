@@ -8,7 +8,7 @@ This review did not find a way for one authenticated user to read another pair's
 
 ### Medium — X25519 all-zero result was accepted
 
-`cryptography` 2.9.0 returns the shared secret from `sharedSecretSync` without checking that it is not all zeroes. RFC 7748 requires that check. A public key of 32 zero bytes, or another input that collapses the agreement, would have been usable as HKDF input.
+`cryptography` 2.9.0 returns the shared secret from `sharedSecretSync` without checking that it is not all zeroes. RFC 7748 permits that defensive check and does not require it. A public key of 32 zero bytes, or another input that collapses the agreement, would have been usable as HKDF input.
 
 The client now rejects a peer public key that is not 32 bytes or is all zeroes, and it rejects an all-zero shared secret before HKDF. `POST /users/public-key` rejects those values when `algorithm` is `X25519`. Existing envelopes are unchanged because a normal X25519 public key does not produce an all-zero secret.
 

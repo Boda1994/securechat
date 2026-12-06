@@ -86,7 +86,7 @@ flutter run -d <first-device-id>
 flutter run -d <second-device-id>
 ```
 
-Use the iOS Simulator for one account. For Android, run `adb reverse tcp:7077 tcp:7077` so the emulator's `localhost` is the Mac, then start the second `flutter run`. Sign each install into a different demo account. Confirm the fingerprint on both before sending. The number shown on both screens has to match.
+Use the iOS Simulator for one account. For Android, run `adb reverse tcp:7077 tcp:7077` so the emulator's `localhost` is the Mac, then start the second `flutter run`. Sign each install into a different demo account. Each person confirms the fingerprint on their own device before that device will send. The displayed values match because both devices hash the same identities. The server does not record either confirmation.
 
 ## Show that the database has ciphertext
 

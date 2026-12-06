@@ -63,13 +63,13 @@ sequenceDiagram
   participant Bob
   Alice->>Alice: Generate X25519 identity
   Alice->>API: POST /users/public-key
-  Bob->>API: GET /users/{alice}/public-key
+  Bob->>API: GET Alice's public key
   Bob->>Bob: SHA-256 fingerprint of both ids and public keys
   Bob->>Alice: Compare fingerprint out of band
   Bob->>Bob: Store the confirmed public key
 ```
 
-Sending stays disabled until that confirmation. Afterward, either person can open the chat header and read the same fingerprint. That view does not store a new trust record. If the server later returns a different public key, sending stops and the new key is not labeled verified. History still decrypts with the key that was confirmed.
+Sending from that device stays disabled until its user confirms. The API does not store verification, so one confirmation does not verify the contact on the other device. Afterward, either person can open the chat header and read the same fingerprint. That view does not store a new trust record. If the server later returns a different public key, sending stops and the new key is not labeled verified. History still decrypts with the key that was confirmed.
 
 The structural diagrams, including retry and the database relationships, are in [architecture.md](architecture.md).
 
@@ -83,7 +83,7 @@ sequenceDiagram
   Sender->>Sender: X25519, HKDF, AES-256-GCM
   Sender->>API: POST /messages ciphertext and public metadata
   API->>API: Store bytes, sender is the JWT subject
-  Recipient->>API: GET /messages?with={sender}
+  Recipient->>API: GET messages with the sender
   Recipient->>Recipient: Rebuild associated data and decrypt
 ```
 

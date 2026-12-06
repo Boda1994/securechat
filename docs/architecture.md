@@ -85,10 +85,10 @@ Logout stores the presented `jti`. A second token for the same user stays valid 
 ```mermaid
 sequenceDiagram
   participant App
-  participant Store as Secure storage
+  participant Store as "Secure storage"
   participant API
   App->>Store: Read the identity for this user id
-  App->>API: GET /users/{self}/public-key
+  App->>API: GET the local user's public key
   alt No local key and the server has none
     App->>App: Generate an X25519 key pair
     App->>Store: Save the private scalar and the public key
@@ -109,7 +109,7 @@ sequenceDiagram
   participant User
   participant App
   participant API
-  App->>API: GET /users/{peer}/public-key
+  App->>API: GET the peer public key
   App->>App: SHA-256 of the sorted user ids and public keys
   alt Peer is not verified yet
     User->>App: Confirm fingerprint matches
@@ -124,7 +124,7 @@ sequenceDiagram
   end
 ```
 
-Both devices hash the same sorted encoding, so the grouped hex matches. Sending stays disabled until the user confirms. History encrypted to the previous trusted key can still be opened after a key change. One earlier key is kept after an explicit confirmation.
+Both devices hash the same sorted encoding, so the grouped hex matches. Each device stores only its own confirmation. The server does not record verification, and one person's confirmation does not enable sending on the other device. Sending from a device stays disabled until the person using it confirms. History encrypted to the previous trusted key can still be opened after a key change. One earlier key is kept after an explicit confirmation on that device.
 
 ## Encrypted delivery
 
@@ -136,7 +136,7 @@ sequenceDiagram
   Sender->>Sender: X25519, HKDF-SHA256, AES-256-GCM
   Sender->>API: POST /messages ciphertext and public metadata
   API->>API: Store the bytes. The sender is the JWT subject
-  Recipient->>API: GET /messages?with={sender}
+  Recipient->>API: GET messages with the sender
   Recipient->>Recipient: Rebuild associated data and decrypt
 ```
 

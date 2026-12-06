@@ -111,7 +111,7 @@ The server stores the envelope. It cannot decrypt it, and it also cannot prove t
 
 The fingerprint is the SHA-256 of a stable labeled encoding of both user ids and public keys, sorted so both devices show the same value. The screenshots above match.
 
-Sending stays disabled until both people confirm that value out of band. After confirmation, the chat header opens it again. **Done** does not rewrite the trusted key. If the server later returns a different public key, the header says the key changed and the new key is not labeled verified.
+Each device stores its own confirmation. Sending from a device stays disabled until the person using that device confirms the fingerprint. The server does not record or require the confirmation, and one person's confirmation does not unlock the other device. After confirmation, that device's chat header opens the fingerprint again. **Done** does not rewrite the trusted key. If the device later sees a different public key, it says the key changed and does not label the new key verified.
 
 ## Run it locally
 
@@ -183,7 +183,7 @@ scripts/start-android-lab.sh        Separate Android lab, not the iOS demo
 - The server sees who talked to whom and when. It can withhold, reorder, or repeat a ciphertext under a new client message id.
 - Logout revokes only the token that was presented. `GET /messages` returns at most 100 messages. The app polls every four seconds while it is in the foreground.
 - Login limiting is in memory and per process. SQLite is a single-node store.
-- The all-zero shared-secret check is the RFC 7748 rule used here. It is not a full small-order blacklist.
+- Rejecting an all-zero shared secret is a defensive check permitted by RFC 7748. It is not a full small-order blacklist.
 - Android backup and cleartext traffic are disabled. Android runtime behavior was not re-tested on an emulator in the final pass.
 
 Future production work would add a ratchet, multi-device identity, explicit key rotation that keeps old public keys, cursor-based history, and a deployment with a public certificate. None of that is implemented here.
