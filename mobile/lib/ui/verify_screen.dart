@@ -68,6 +68,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
         : null;
     final changed = security?.status == PeerTrustStatus.keyChanged;
     final missing = security?.serverPublicKey == null;
+    final viewingVerified = security?.canSend == true;
     final name = security?.peer.displayName ?? 'your contact';
     return Scaffold(
       body: SafeArea(
@@ -81,11 +82,14 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
                   onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(Icons.arrow_back),
                 ),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Verify contact',
+                    viewingVerified ? 'Verified contact' : 'Verify contact',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 48),
@@ -120,6 +124,13 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
               ),
             ),
             const SizedBox(height: 18),
+            if (viewingVerified)
+              const SurfaceNote(
+                title: 'Verified contact',
+                message: 'This is the fingerprint you confirmed for this conversation.',
+                icon: Icons.verified_outlined,
+                color: AppColors.secure,
+              ),
             if (changed)
               const SurfaceNote(
                 title: 'This key is not the one you verified',
@@ -194,31 +205,40 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            const SurfaceNote(
-              title: 'Only confirm if both fingerprints match exactly',
-              message: 'A different fingerprint can mean the key changed.',
-              icon: Icons.info_outline,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: missing || _fingerprint == null
-                  ? null
-                  : () async {
-                      await ref
-                          .read(sessionControllerProvider.notifier)
-                          .confirmPeer(widget.peerId);
-                      await ref.read(chatControllerProvider.notifier).refresh();
-                      if (context.mounted) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-              child: Text(
-                changed
-                    ? 'Confirm the new fingerprint'
-                    : 'Confirm fingerprint matches',
+            if (!viewingVerified)
+              const SurfaceNote(
+                title: 'Only confirm if both fingerprints match exactly',
+                message: 'A different fingerprint can mean the key changed.',
+                icon: Icons.info_outline,
+                color: AppColors.primary,
               ),
-            ),
+            const SizedBox(height: 16),
+            if (viewingVerified)
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Done'),
+              )
+            else
+              FilledButton(
+                onPressed: missing || _fingerprint == null
+                    ? null
+                    : () async {
+                        await ref
+                            .read(sessionControllerProvider.notifier)
+                            .confirmPeer(widget.peerId);
+                        await ref
+                            .read(chatControllerProvider.notifier)
+                            .refresh();
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                child: Text(
+                  changed
+                      ? 'Confirm the new fingerprint'
+                      : 'Confirm fingerprint matches',
+                ),
+              ),
           ],
         ),
       ),

@@ -111,34 +111,66 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                   ),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          peer.displayName,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('conversation-security'),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  VerifyScreen(peerId: widget.peerId),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      peer.displayName,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      switch (security.status) {
+                                        PeerTrustStatus.verified =>
+                                          'Verified contact',
+                                        PeerTrustStatus.keyChanged =>
+                                          'Key change blocked',
+                                        PeerTrustStatus.missingKey =>
+                                          'Waiting for an encryption key',
+                                        PeerTrustStatus.unverified =>
+                                          'Not verified',
+                                      },
+                                      style: TextStyle(
+                                        color: verified
+                                            ? AppColors.secure
+                                            : security.status ==
+                                                  PeerTrustStatus.keyChanged
+                                            ? AppColors.error
+                                            : AppColors.muted,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(
+                                Icons.chevron_right,
+                                color: AppColors.muted,
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          switch (security.status) {
-                            PeerTrustStatus.verified => 'Verified contact',
-                            PeerTrustStatus.keyChanged => 'Key change blocked',
-                            PeerTrustStatus.missingKey =>
-                              'Waiting for an encryption key',
-                            PeerTrustStatus.unverified => 'Not verified',
-                          },
-                          style: TextStyle(
-                            color: verified
-                                ? AppColors.secure
-                                : security.status == PeerTrustStatus.keyChanged
-                                ? AppColors.error
-                                : AppColors.muted,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ],
