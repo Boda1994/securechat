@@ -158,8 +158,8 @@ Counts from the local runs recorded in [docs/testing.md](docs/testing.md):
 | `flutter analyze` | No issues |
 | `dotnet build` | Succeeded with 0 warnings |
 | iOS Simulator debug build | Succeeded |
-| Android debug APK | Built. The emulator was not started |
-| Android runtime messaging | Not completed |
+| Android debug APK | Built successfully. The package is not committed |
+| Android runtime | HTTPS and the privacy cover were checked earlier. On 6 December 2026 a smaller emulator reached the splash screen, then its UI services stopped responding. Messaging was not completed |
 
 An isolated clone, with its own secrets id, database, passwords, and port, repeated restore, build, the 24 backend tests, API startup, OpenAPI, login, the 27 Flutter tests, and the iOS Simulator build. It did not change the existing demo database. See [docs/testing.md](docs/testing.md) before treating a future run as identical.
 
@@ -184,7 +184,7 @@ scripts/start-android-lab.sh        Separate Android lab, not the iOS demo
 - Logout revokes only the token that was presented. `GET /messages` returns at most 100 messages. The app polls every four seconds while it is in the foreground.
 - Login limiting is in memory and per process. SQLite is a single-node store.
 - Rejecting an all-zero shared secret is a defensive check permitted by RFC 7748. It is not a full small-order blacklist.
-- Android backup and cleartext traffic are disabled. Android runtime behavior was not re-tested on an emulator in the final pass.
+- Android backup and cleartext traffic are disabled. Debug APK builds succeed. An earlier emulator session checked HTTPS and the privacy cover only. A later small emulator showed the splash screen and then stopped responding. Android login, messaging, and cross-platform delivery were not completed.
 
 Future production work would add a ratchet, multi-device identity, explicit key rotation that keeps old public keys, cursor-based history, and a deployment with a public certificate. None of that is implemented here.
 
@@ -198,4 +198,4 @@ Personal portfolio wording, with those limits, is in [docs/portfolio.md](docs/po
 
 ## AI-assisted development
 
-AI tools were used for implementation, review, testing, and documentation. The cryptographic protocol, storage rules, and tests in this repository are the implementation that was reviewed. The author is expected to explain the design, justify the choices, and modify the code during a technical review.
+AI-assisted development tools were used throughout the project to support implementation, debugging, code review, test creation, and documentation. Project direction, design decisions, functional validation, and iterative refinements were guided and reviewed by the candidate.

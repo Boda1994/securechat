@@ -2,7 +2,7 @@
 
 Source: `SWE - Mobile Chalange.pdf` (Senior Consultant Software Engineer – Mobile Technologies), read from the local Downloads folder on 6 December 2026. The PDF is not part of this repository. The assignment says the submission deadline is two weeks after the assessment is received. This project recorded receipt on 26 November 2026 and a submission date of 10 December 2026.
 
-The assignment allows AI tools if the author understands and owns the result. AI-assisted tools were used for implementation, review, testing, and documentation. The cryptographic protocol, storage rules, and tests in this repository are the implementation that was reviewed.
+The assignment allows AI tools when the author understands the result and can explain it. That disclosure is in the README.
 
 A production-ready messenger is explicitly not required. Incomplete items below are limitations, not silent gaps.
 
@@ -33,7 +33,7 @@ A production-ready messenger is explicitly not required. Incomplete items below 
 | Local backend is enough | Kestrel on localhost | No cloud deployment. | Matches the assignment. |
 | Real-time messaging not required | Four-second poll while resumed | Documented limitation. | Accepted. |
 | User registration not required | No public register endpoint | Only seeded accounts. | Matches the assignment. |
-| AI use disclosed | README disclosure and this file | — | Disclosed. |
+| AI use disclosed | README section "AI-assisted development" | The assignment asks for a brief description and for the author to be able to explain the work. | Disclosed. |
 | GitHub submission with history | Local commits | Push and publication were intentionally not done from this workspace. A private repository must grant the reviewers access. The original assessment PDF is not in the repository. | Remaining manual step. |
 | Two running clients for the reviewer | iOS simulators were used for the demo | Both iOS simulators showed the same verified fingerprint on 6 December 2026. Android emulator boot is not reliable on this machine. | iOS pair verified. Android pair not demonstrated. |
 

@@ -30,7 +30,7 @@ Use those topics only if the repository is yours to publish.
 
 I completed a technical assessment messenger called SecureChat. The Flutter app encrypts messages on the device with X25519, HKDF-SHA256, and AES-256-GCM. An ASP.NET Core API stores the ciphertext in SQLite and never sees the private keys. Both people compare a SHA-256 fingerprint before the first send, and they can open that fingerprint again after verification.
 
-It is a two-person demo with static identity keys, one device per account, and no forward secrecy. I used AI-assisted tools and reviewed the protocol, tests, and documentation myself. I am not presenting it as a production messenger or as a product of any employer.
+It is a two-person demo with static identity keys, one device per account, and no forward secrecy. AI-assisted tools supported the work, and the candidate directed and reviewed it. I am not presenting it as a production messenger or as a product of any employer.
 
 Publish that text only if the assessment allows public discussion of the work.
 
@@ -46,7 +46,7 @@ Publish that text only if the assessment allows public discussion of the work.
 
 ## AI-assisted development
 
-AI tools were used for implementation, review, testing, and documentation. The protocol, storage rules, and tests in this repository are the implementation that was reviewed. An interview should assume the author can explain every choice and change the code without the tool.
+The submission disclosure is in the repository README. Use that wording rather than a second account of the same work.
 
 ## Technical overview
 
