@@ -2,11 +2,9 @@
 
 ![SecureChat](docs/assets/brand/banner.svg)
 
-SecureChat is a two-person messenger. The Flutter app encrypts every message on the device. An ASP.NET Core API stores the ciphertext in SQLite and never receives the private keys.
+SecureChat is a two-person messenger. The Flutter app encrypts every message on the device with static X25519, HKDF-SHA256, and AES-256-GCM. An ASP.NET Core API authenticates users, stores public keys, and stores ciphertext in SQLite. The server never receives the private keys.
 
-It was built as a senior mobile-engineering assessment and kept in a form that can also be read as a portfolio project, subject to that assessment's publication rules. It is not a Cyberani or Aramco product, and it does not use those logos.
-
-The protocol is static X25519, HKDF-SHA256, and AES-256-GCM. It is not the Signal protocol and it does not provide forward secrecy. The short version is below. The byte layout is in [docs/encryption.md](docs/encryption.md).
+The protocol is not the Signal protocol and it does not provide forward secrecy. The byte layout is in [docs/encryption.md](docs/encryption.md).
 
 ## Contents
 
@@ -21,7 +19,7 @@ The protocol is static X25519, HKDF-SHA256, and AES-256-GCM. It is not the Signa
 - [Tests and builds](#tests-and-builds)
 - [Repository](#repository)
 - [Limitations](#limitations)
-- [Publication](#publication)
+- [Distribution](#distribution)
 - [AI-assisted development](#ai-assisted-development)
 
 ## Features
@@ -51,8 +49,6 @@ The protocol is static X25519, HKDF-SHA256, and AES-256-GCM. It is not the Signa
 | Data | SQLite through EF Core, one local file |
 | Tests | xUnit with `WebApplicationFactory`, Flutter widget and protocol tests |
 
-There is no continuous-integration badge because this repository does not ship a CI workflow.
-
 ## Architecture
 
 ```mermaid
@@ -76,7 +72,7 @@ Diagrams for sign-in, key registration, fingerprint checks, delivery, retry, and
 
 ## Screenshots
 
-These are iOS Simulator captures of the running app. The login form is empty. The conversation text is the demo history already on the devices. The fingerprint is a public comparison value, not a private key. Android screens are not shown because Android runtime messaging was not completed.
+These are iOS Simulator captures of the running app. The login form is empty. The conversation text is the demo history already on the devices. The fingerprint is a public comparison value, not a private key. Android screens are not shown because Android messaging was not completed.
 
 | | |
 | --- | --- |
@@ -95,7 +91,7 @@ A wider view of the fingerprint explanation is in [docs/assets/screenshots/ios-s
 
 `POST /auth/login` checks the username and a PBKDF2 password hash. Unknown users and wrong passwords return the same `401`. The access token is an HMAC-SHA256 JWT with a 60-minute lifetime. The signing key is not in the repository.
 
-The app stores the token in platform secure storage. Logout revokes that token's `jti` and deletes the session keys. The identity key stays on the device, so a later sign-in can still open old messages. Details are in [docs/security.md](docs/security.md).
+The app stores the token in platform secure storage. When `POST /auth/logout` succeeds, the server revokes that token's `jti`. The client clears its local session either way. The identity key stays on the device, so a later sign-in can still open old messages. Details are in [docs/security.md](docs/security.md).
 
 ## End-to-end encryption
 
@@ -115,7 +111,7 @@ Each device stores its own confirmation. Sending from a device stays disabled un
 
 ## Run it locally
 
-The shortest path, including certificate setup and two clients, is [docs/quick-start.md](docs/quick-start.md). A review meeting sequence is [docs/demo-guide.md](docs/demo-guide.md). HTTPS hostnames are in [docs/local-https.md](docs/local-https.md).
+The shortest path, including certificate setup and two clients, is [docs/quick-start.md](docs/quick-start.md). A walkthrough of the running app is [docs/demo-guide.md](docs/demo-guide.md). HTTPS hostnames are in [docs/local-https.md](docs/local-https.md).
 
 Prerequisites: .NET SDK 10.0.404 or another 10.x SDK allowed by `global.json`, Flutter 3.47.x, Git, and OpenSSL. iOS needs Xcode. Android needs the Android SDK.
 
@@ -149,7 +145,7 @@ dotnet test Cyberani.SecureChat.slnx
 cd mobile && dart format --output=none --set-exit-if-changed . && flutter analyze && flutter test
 ```
 
-Counts from the local runs recorded in [docs/testing.md](docs/testing.md):
+The counts below are historical results from the original assessment validation on 6 December 2026, recorded in [docs/testing.md](docs/testing.md). They are not a new validation of this documentation change:
 
 | Check | Result |
 | --- | --- |
@@ -159,7 +155,7 @@ Counts from the local runs recorded in [docs/testing.md](docs/testing.md):
 | `dotnet build` | Succeeded with 0 warnings |
 | iOS Simulator debug build | Succeeded |
 | Android debug APK | Built successfully. The package is not committed |
-| Android runtime | HTTPS and the privacy cover were checked earlier. On 6 December 2026 a smaller emulator reached the splash screen, then its UI services stopped responding. Messaging was not completed |
+| Android runtime | Incomplete. The debug APK builds. Messaging was not completed. The record is in [docs/testing.md](docs/testing.md) |
 
 An isolated clone, with its own secrets id, database, passwords, and port, repeated restore, build, the 24 backend tests, API startup, OpenAPI, login, the 27 Flutter tests, and the iOS Simulator build. It did not change the existing demo database. See [docs/testing.md](docs/testing.md) before treating a future run as identical.
 
@@ -181,21 +177,19 @@ scripts/start-android-lab.sh        Separate Android lab, not the iOS demo
 
 - Static identity keys. There is no ratchet and no forward secrecy. One device owns an account, and a lost private key cannot be recovered from the server.
 - The server sees who talked to whom and when. It can withhold, reorder, or repeat a ciphertext under a new client message id.
-- Logout revokes only the token that was presented. `GET /messages` returns at most 100 messages. The app polls every four seconds while it is in the foreground.
+- A successful logout revokes only the token that was presented. The client still clears its local session when that request does not succeed. `GET /messages` returns at most 100 messages. The app polls every four seconds while it is in the foreground.
 - Login limiting is in memory and per process. SQLite is a single-node store.
 - Rejecting an all-zero shared secret is a defensive check permitted by RFC 7748. It is not a full small-order blacklist.
 - Android backup and cleartext traffic are disabled. Debug APK builds succeed. An earlier emulator session checked HTTPS and the privacy cover only. A later small emulator showed the splash screen and then stopped responding. Android login, messaging, and cross-platform delivery were not completed.
 
 Future production work would add a ratchet, multi-device identity, explicit key rotation that keeps old public keys, cursor-based history, and a deployment with a public certificate. None of that is implemented here.
 
-## Publication
+## Distribution
 
 Store preparation is documented in [docs/mobile.md](docs/mobile.md). This repository has not been submitted to the App Store or Google Play. A release build must use a production HTTPS origin and must not embed the ASP.NET development certificate.
 
-No license file is included. Publication and intellectual-property terms of the original assessment still apply. Do not publish the assessment document, and do not describe this repository as an official product.
-
-Personal portfolio wording, with those limits, is in [docs/portfolio.md](docs/portfolio.md). A review outline is in [docs/interview-presentation.md](docs/interview-presentation.md). Requirement-by-requirement status is in [docs/assessment-compliance.md](docs/assessment-compliance.md).
+Requirement coverage is in [docs/assessment-compliance.md](docs/assessment-compliance.md).
 
 ## AI-assisted development
 
-AI-assisted development tools were used throughout the project to support implementation, debugging, code review, test creation, and documentation. Project direction, design decisions, functional validation, and iterative refinements were guided and reviewed by the candidate.
+AI-assisted tools were used throughout implementation, debugging, testing, and documentation.

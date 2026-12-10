@@ -1,10 +1,10 @@
 # Testing
 
-Results below are from commands that were actually run. Historical checks are labeled with the phase that produced them. Nothing in this file is a stand-in for a test that was not executed.
+Results below are historical results from the original assessment validation. They were recorded on 6 December 2026 and are not a new validation of the later documentation edits. Nothing in this file is a stand-in for a test that was not executed.
 
 The live demo database was not reset. Before and after the clean-install run it had 2 users and 8 encrypted messages, and its file size and modification time were unchanged. User secrets for the main project were not rewritten. Password hashes, ciphertext, tokens, and private keys were not printed.
 
-## Automated, this phase
+## Automated checks on 6 December 2026
 
 Executed on 6 December 2026 from an isolated clone of `c3eebd1`. The clone used a new user-secrets id, a temporary SQLite file, generated passwords that were not printed, and `https://localhost:7091`. TLS validation stayed on. `curl` retrieved the OpenAPI document without a certificate bypass.
 
@@ -24,7 +24,7 @@ Executed on 6 December 2026 from an isolated clone of `c3eebd1`. The clone used 
 | `flutter test` | 27 passed |
 | `flutter build ios --simulator --debug` | Built `Runner.app` |
 
-The temporary checkout, database, and process were removed afterward. The Android debug APK was built from the main workspace, not from that deleted checkout, so the package is the one kept for submission. See the build section below.
+The temporary checkout, database, and process were removed afterward. The Android debug APK was built from the main workspace, not from that deleted checkout. The package was not committed. See the build section below.
 
 ## Automated coverage
 
@@ -61,14 +61,14 @@ Flutter tests, in `mobile/test`:
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| iOS login, messaging, and history between Alice and Bob | Verified in earlier phases | Eight encrypted messages, both directions, still present |
+| iOS login, messaging, and history between Alice and Bob | Verified in earlier sessions | Eight encrypted messages, both directions, still present |
 | Matching verified fingerprints | Verified on 6 December 2026 | Both simulators showed the same grouped fingerprint. Screenshots are in `docs/assets/screenshots/` |
 | Fingerprint remains available after verification | Verified | Chat header opens the verified screen with Done. Widget tests cover the trust record |
 | Session survives restart | Verified earlier, and again when the simulators were reopened | A signed-in Alice session restored. Bob's simulator had returned to the sign-in screen after an earlier expiry and was signed in again as Bob. Identity keys were not regenerated |
 | Message retry after a connection failure | Verified in an earlier manual session | The history contains the retry demonstration message. A screenshot of the failed row itself was not captured. The retry test posts the original envelope |
-| Privacy overlay | Verified on Android in Phase 4 for the cover behavior, and by a widget test for the 14px label | No new overlay screenshot was taken in this phase |
+| Privacy overlay | Verified on Android in an earlier emulator session for the cover behavior, and by a widget test for the 14px label | No overlay screenshot was captured |
 | Profile and logout | Implemented and used in earlier iOS sessions | No profile screenshot is in the current gallery |
-| Android install, HTTPS, and privacy cover on an emulator | Partially verified in Phase 4 | Login and messaging on Android were not executed |
+| Android install, HTTPS, and privacy cover on an emulator | Partially verified in an earlier emulator session | Login and messaging on Android were not executed |
 | Android runtime on 6 December 2026 | Blocked | A new small API 35 emulator booted and the lab app reached its splash screen. The UI services then stopped responding. Login and the later checks were not run |
 
 ## Builds
@@ -82,7 +82,7 @@ Flutter tests, in `mobile/test`:
 
 The same afternoon, the main workspace also ran `dart format` (26 files, no changes), `flutter analyze` (no issues), `flutter test` (27 passed), and `dotnet test` (24 passed).
 
-The iOS app id is `com.securechat.assessment.securechat`. Simulator installs of the fingerprint update were made earlier without uninstalling the existing apps. This documentation pass did not uninstall them and did not erase simulator data.
+The iOS app id is `com.securechat.assessment.securechat`. Simulator installs of the fingerprint update were made without uninstalling the existing apps and without erasing simulator data.
 
 ## Android runtime attempt, 6 December 2026
 

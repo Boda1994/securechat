@@ -1,6 +1,6 @@
 # Security review
 
-Review date: 6 December 2026. Scope: the ASP.NET Core API, the Flutter client, the SQLite schema, dependencies, and the files tracked by Git. The live Alice and Bob database was opened read-only. No password, token, private key, or ciphertext was printed. Android emulators were not started.
+Review date: 6 December 2026. Scope: the ASP.NET Core API, the Flutter client, the SQLite schema, dependencies, and the files tracked by Git. The live Alice and Bob database was opened read-only. No password, token, private key, or ciphertext was printed. Android emulators were not started for this review. The later runtime attempt is in [testing.md](testing.md).
 
 This review did not find a way for one authenticated user to read another pair's messages, forge a JWT with the `none` algorithm, or replace a registered public key. It also did not prove that the system is free of every defect.
 
@@ -56,4 +56,4 @@ The schema stores password hashes, public keys, ciphertext, optional nonce and a
 
 ## Dependencies and repository
 
-See the Phase 5 report for the command output. No tracked database, private key, signing key, or Android lab secret was found in the tree. Git history was not rewritten.
+No tracked database, private key, signing key, or Android lab secret was found in the tree.

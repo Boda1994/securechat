@@ -1,6 +1,6 @@
 # Threat model
 
-SecureChat is a two-account assessment messenger. The phone encrypts. The API stores ciphertext and public metadata. This is not a production threat model and it does not claim MASVS certification.
+SecureChat is a two-account messenger. The phone encrypts. The API stores ciphertext and public metadata. This is not a production threat model and it does not claim MASVS certification.
 
 ## Assets
 
@@ -108,4 +108,4 @@ The AES key depends on the direction, both user ids, and both public keys. The a
 
 ## Accepted limitations
 
-Static identity keys, one device per account, no private-key recovery, and no forward secrecy are deliberate boundaries of this assessment. They are also stated in the security screen of the app.
+Static identity keys, one device per account, no private-key recovery, and no forward secrecy are deliberate boundaries of this design. They are also stated in the security screen of the app.

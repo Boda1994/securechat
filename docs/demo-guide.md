@@ -14,7 +14,7 @@ Show `https://localhost:7077/openapi/v1.json` and a `401` from `GET /users/peers
 
 ## 2. Launch two clients
 
-Use two iOS Simulators, or one simulator and one Android device when Android runtime has been verified on that machine. Sign in as `alice` on one and `bob` on the other. This repository's completed manual demo used two iOS Simulators. Android runtime testing is still incomplete.
+Use two iOS Simulators. Sign in as `alice` on one and `bob` on the other. The completed manual demo used two iOS Simulators. Android messaging was not completed; the record is in [testing.md](testing.md).
 
 ## 3. Sign in
 
@@ -67,11 +67,11 @@ A screenshot of the failed row was not captured in the current gallery. The beha
 
 ## 10. Passwords and sessions
 
-The server stores a PBKDF2 hash from ASP.NET Core `PasswordHasher`. Unknown users and wrong passwords return the same `401` title. The JWT is HMAC-SHA256, lasts 60 minutes, and is rejected after logout because its `jti` is stored. Logout deletes the session keys on the device and leaves the identity key in place.
+The server stores a PBKDF2 hash from ASP.NET Core `PasswordHasher`. Unknown users and wrong passwords return the same `401` title. The JWT is HMAC-SHA256 and lasts 60 minutes. When `POST /auth/logout` succeeds, the server stores that token's `jti` and later rejects it. The client clears its local session either way and leaves the identity key in place.
 
 ## 11. Limitations
 
-Say these limits directly:
+These limits are part of the design:
 
 - Identity keys are static. There is no forward secrecy.
 - One device owns an account. The server cannot restore a private key.
@@ -80,18 +80,3 @@ Say these limits directly:
 - This is not the Signal protocol and it is not a production messenger.
 
 Production work that is not in this repository: a key ratchet, multi-device identity, explicit key rotation that keeps old public keys, cursor-based history, a shared database for more than one API instance, and store signing with a production HTTPS origin.
-
-## Submission checklist
-
-The assessment asks for a GitHub repository the reviewers can run. These items are still manual:
-
-- [ ] Create or update the GitHub repository. This workspace has not been pushed.
-- [ ] If the repository is private, grant the assessment team access.
-- [ ] Confirm the README, `docs/`, source, tests, and commit history are on that remote.
-- [ ] Do not upload the original assessment PDF, user secrets, `appdata/securechat.db`, `android-lab/`, or `dev-certs/`.
-- [ ] Be ready to demonstrate two clients, the matching fingerprints, and a ciphertext row.
-- [ ] Be ready to explain the protocol and to change the code during the review.
-- [ ] State that Android runtime testing is incomplete on this machine.
-- [ ] State that AI tools were used and that you can explain and modify the result.
-
-Completed before that manual step: Flutter source for iOS and Android, the API, local commits, documentation, automated tests, an iOS simulator build, and an Android debug APK build. See [assessment-compliance.md](assessment-compliance.md) and [testing.md](testing.md).

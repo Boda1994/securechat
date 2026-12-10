@@ -44,7 +44,7 @@ Outgoing bubbles are on the right. Incoming bubbles are on the left. The interfa
 
 `flutter_secure_storage` holds two separate groups of keys.
 
-The session group is `session.token`, `session.userId`, `session.username`, `session.displayName`, and `session.expiresAt`. Logout calls `POST /auth/logout` when a token is present, then deletes this group and drops the in-memory token. A `401` does the same. Identity keys are not deleted, so a later login on this device can still open old messages.
+The session group is `session.token`, `session.userId`, `session.username`, `session.displayName`, and `session.expiresAt`. Logout calls `POST /auth/logout` when a token is present. The server revokes that JWT only when the call succeeds. The client then clears this group and drops the in-memory token, including when the call does not succeed. A `401` clears the same local session. Identity keys are not deleted, so a later login on this device can still open old messages.
 
 The identity group is `identity.{userId}.private` and `identity.{userId}.public`. The private value is the base64 of the 32-byte X25519 scalar. Trust records are `trust.{userId}.{peerId}.public`, `.verifiedAt`, and an optional `.previous`. They are scoped by the signed-in user id.
 
@@ -121,7 +121,7 @@ These steps are preparation only. This repository has not been submitted to eith
 - Declare the encryption in the store questionnaires. The app uses HTTPS plus X25519, HKDF-SHA256, and AES-256-GCM. Do not describe it as Signal or as having forward secrecy.
 - Provide a privacy description: the account password is sent to the API, the private key stays on the device, and message text is encrypted before upload.
 - Add screenshots that contain no passwords, tokens, private keys, or real personal messages.
-- The icon is an original navy shield and check. Do not add Cyberani or Aramco marks, and do not describe the app as an official product.
+- The icon is an original navy shield and check.
 
 ## Known limits
 
